@@ -1,6 +1,7 @@
 import { aiInput, approvalFor, hostPattern, matches, targetPage, trustedEditUrl } from './policy.js';
 import { assertConnected, checkPermissions, disconnect, pair, releaseUnused, request, scheduleSync, settings, synchronize, updateApprovals } from './connection.js';
 import { canRunScripts, execute, inspect } from './page.js';
+import { isPairingPage } from './pairing.js';
 
 const resultsKey = tabId => 'results-' + tabId;
 const session = chrome.storage.session;
@@ -98,7 +99,20 @@ async function handle(message) {
     throw new Error('Unbekannte Aktion.');
 }
 
+async function offerPairing(tab) {
+    if ((await settings()).device) return 'connected';
+    const current = await chrome.tabs.get(tab.id);
+    if (!current.active || current.windowId !== tab.windowId || !(await chrome.windows.get(tab.windowId)).focused)
+        return 'manual';
+    await chrome.action.openPopup({ windowId: tab.windowId });
+    return 'opened';
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.type === 'offer-pairing' && isPairingPage(sender)) {
+        offerPairing(sender.tab).then(reply, () => reply('manual'));
+        return true;
+    }
     if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html')) return false;
     handle(message).then(value => reply({ value }), async error => {
         // The native permission dialog runs before fetching the approved revision.

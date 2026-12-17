@@ -18,6 +18,14 @@
     "service_worker": "worker.js",
     "type": "module"
   },
+  "content_scripts": [
+    {
+      "matches": ["https://monkey.rltx.de/Devices?handler=Pair"],
+      "js": ["pair-page.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "permissions": ["activeTab", "scripting", "storage", "userScripts", "alarms"],
+  "host_permissions": ["https://monkey.rltx.de/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"]
 }

@@ -63,7 +63,9 @@
                 <button class="mat-burger" data-nav-toggle aria-label="Menü öffnen" aria-controls="mat-nav" aria-expanded="false">@Ui.Icon("menu")</button>
                 <nav class="mat-crumbs" aria-label="Pfad"><ol><li><a href="/">MatMonkey</a></li><li aria-current="page">@title</li></ol></nav>
                 <div class="mat-topbar__actions">
-                    <a class="mat-btn mat-btn--ghost mat-btn--icon" href="/Devices" aria-label="Browser verbinden" data-tip="Browser verbinden">@Ui.Icon("plug")</a>
+                    <form method="post" asp-page="/Devices" asp-page-handler="Pair">
+                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Browser verbinden" data-tip="Browser verbinden">@Ui.Icon("plug")</button>
+                    </form>
                     <a class="mat-btn mat-btn--primary mat-btn--icon" href="/Scripts/Edit" aria-label="Neues Skript" data-tip="Neues Skript">@Ui.Icon("plus")</a>
                 </div>
             </header>

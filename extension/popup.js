@@ -1,5 +1,5 @@
 import { hostPattern, serverOrigin } from './policy.js';
-import { readPairingDraft, savePairingDraft } from './pairing.js';
+import { pairingFromTab, readPairingDraft, savePairingDraft, showPaired } from './pairing.js';
 
 const byId = id => document.getElementById(id);
 const show = (id, value) => { byId(id).hidden = !value; };
@@ -7,6 +7,7 @@ let state = {};
 let tabId;
 let selected;
 let pending = false;
+let offer;
 
 async function send(type, options = {}) {
     const reply = await chrome.runtime.sendMessage({ type, tabId, page: state.page, ...options });
@@ -203,11 +204,21 @@ async function refresh() {
     byId('origin').textContent = state.server ? state.page?.origin || 'Geschützte Seite' : 'Browser verbinden';
     if (!state.server) {
         byId('pair').reset();
-        const draft = await readPairingDraft();
+        const [draft, challenge] = await Promise.all([
+            readPairingDraft(),
+            chrome.tabs.get(tabId).then(pairingFromTab).catch(() => null)
+        ]);
         if (draft) {
             byId('server').value = draft.server;
             byId('name').value = draft.name;
         }
+        offer = challenge;
+        if (offer) {
+            byId('server').value = offer.server;
+            byId('code').value = offer.code;
+            byId('pair-source').textContent = 'Adresse und Code von ' + offer.server + ' übernommen. Prüfe den Server und bestätige mit „Verbinden“.';
+        }
+        show('pair-source', !!offer);
         byId('ask').reset();
         byId('custom-ai').replaceChildren();
         byId('script-ai').replaceChildren();
@@ -245,7 +256,12 @@ function stop(id) {
     });
 }
 
-byId('server').oninput = byId('name').oninput = () => {
+byId('server').oninput = byId('name').oninput = event => {
+    if (offer && event.target === byId('server')) {
+        byId('code').value = '';
+        offer = undefined;
+        show('pair-source', false);
+    }
     devicesLink();
     savePairingDraft({ server: byId('server').value, name: byId('name').value })
         .catch(() => status('Die Eingaben konnten nicht zwischengespeichert werden.', 'warning'));
@@ -259,13 +275,20 @@ byId('pair').onsubmit = event => {
     event.preventDefault();
     busy(async () => {
         const server = serverOrigin(byId('server').value);
+        if (offer && server !== offer.server) throw new Error('Die Serveradresse hat sich geändert. Öffne die Kopplungsseite erneut.');
         const code = byId('code').value.trim();
         const name = byId('name').value.trim();
         if (!name || !code) throw new Error('Bitte Gerätenamen und Kopplungscode eingeben.');
         await grant(server);
         await send('pair', { server, name, code });
+        if (offer?.code === code) await showPaired(tabId, offer.documentId);
+        offer = undefined;
         byId('code').value = '';
         await refresh();
+        if (state.server) {
+            byId('device-tab').click();
+            if (!state.error) return 'Browser verbunden.';
+        }
     }, 'Wird verbunden …');
 };
 byId('sync').onclick = () => busy(refresh, 'Synchronisiere …');

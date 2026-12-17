@@ -55,11 +55,11 @@
                         </li>
                         <li>
                             <h2 class="mat-card__title">Mit diesem Server verbinden</h2>
-                            <p>Erstelle unten einen Einmalcode. Öffne das MatMonkey-Symbol und trage Serveradresse, Browsername und Code ein. Klicke auf <strong>Verbinden</strong> und bestätige den Zugriff.</p>
+                            <p>Wähle unten <strong>Browser verbinden</strong>. Falls sich die Erweiterung nicht automatisch öffnet, klicke auf das MatMonkey-Symbol. Prüfe die übernommene Serveradresse, wähle einen Gerätenamen und bestätige mit <strong>Verbinden</strong>.</p>
                         </li>
                     </ol>
                     <form class="mat-btn-row" method="post" asp-page="/Devices" asp-page-handler="Pair">
-                        <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("key")<span>Code erstellen</span></button>
+                        <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("plug")<span>Browser verbinden</span></button>
                         <a class="mat-btn mat-btn--secondary" href="/Devices">Browser</a>
                     </form>
                     <a class="mat-hint" href="@browser.Guide" target="_blank" rel="noopener noreferrer">Installationshilfe für @browser.Name @Ui.Icon("external")</a>

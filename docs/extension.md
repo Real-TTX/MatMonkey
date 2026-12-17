@@ -11,8 +11,10 @@ Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser w
 1. Starte MatMonkey und melde dich im Web an. Öffne im Menü **Erweiterung installieren** und lade das ZIP über **Erweiterung herunterladen**. Über die Reiter wechselst du zwischen den Anleitungen für Chrome und Edge.
 2. Entpacke die Erweiterung aus dem Build oder verwende den Ordner [extension](../extension) des Repositorys. Öffne `chrome://extensions` oder `edge://extensions`, aktiviere den Entwicklermodus und wähle **Entpackte Erweiterung laden**. Wähle den Ordner mit der `manifest.json`.
 3. Aktiviere in den Details der Erweiterung **Nutzerscripts zulassen** (englisch *Allow User Scripts*). Die Bezeichnung hängt vom Browser ab. Falls die Einstellung erst später aktiviert wurde, lade die Erweiterung neu.
-4. Öffne MatMonkey über das Erweiterungssymbol. Gib die Serveradresse und einen Gerätenamen ein. Lokal lautet die Adresse `http://localhost:8097`. Für andere Rechner ist eine HTTPS-Adresse ohne Unterpfad erforderlich.
-5. Über **Browser** im Popup kommst du zur Geräteverwaltung. Erstelle dort einen Kopplungscode und kopiere ihn. Öffne das Popup erneut. Serveradresse und Gerätename bleiben für diese Browsersitzung erhalten. Füge den Code ein, wähle **Verbinden** und erlaube den Zugriff auf den Server. Die Erweiterung speichert den Code nicht und löscht den Formularentwurf nach erfolgreicher Kopplung.
+4. Klicke im Web auf **Browser verbinden**. Auf [monkey.rltx.de](https://monkey.rltx.de/Devices) öffnet sich die Erweiterung automatisch. Bei einer eigenen Installation oder falls das Popup geschlossen bleibt, klicke im selben Tab auf das MatMonkey-Symbol.
+5. Die Erweiterung übernimmt die Serveradresse aus dem Tab und den Einmalcode von der Seite. Prüfe die Adresse, passe bei Bedarf den Gerätenamen an und klicke auf **Verbinden**. Erlaube den Zugriff auf den Server, wenn der Browser danach fragt.
+
+Der Code gilt fünf Minuten. Bei einer Änderung der Serveradresse löscht die Erweiterung den übernommenen Code aus dem Formular. Du kannst Adresse und Code auch von Hand übertragen. Lokal lautet die Adresse `http://localhost:8097`, für andere Rechner ist HTTPS ohne Unterpfad erforderlich. Die Erweiterung merkt sich manuelle Eingaben für Adresse und Gerätenamen bis zur Kopplung oder zum Ende der Browsersitzung. Sie speichert den Code nicht.
 
 Bei einem Update mit derselben entpackten Erweiterung kannst du die Dateien im gleichen Ordner ersetzen und die Erweiterung neu laden. **Gerät → Trennen** entfernt die lokale Anmeldung und fordert beim Server den Widerruf an. Ist er offline, widerrufe das Gerät später auch im Web. Die Anmeldung endet außerdem nach 90 Tagen.
 
@@ -61,7 +63,9 @@ Die Dialoge starten manuell und arbeiten im ursprünglichen Hauptdokument. Nach 
 
 ## Berechtigungen und Grenzen
 
-Die Erweiterung fordert bei der Installation keine pauschalen Websitezugriffe an. Ein Klick auf das Symbol gibt vorübergehend Zugriff auf den [aktiven Tab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab). Für den Server und für automatische Aktionen fragt sie [Websiteberechtigungen](https://developer.chrome.com/docs/extensions/reference/api/permissions) einzeln ab. Der Browser fasst Ports derselben Website zusammen. MatMonkey vergleicht zusätzlich Protokoll, Host und Port und prüft das Pfadpräfix. Beispielsweise passt `/artikel/` zu `/artikel/42`, aber nicht zu `/artikelarchiv`.
+Für die direkte Kopplung und die Server-API fordert die Erweiterung bei der Installation oder beim Update Zugriff auf `https://monkey.rltx.de` an. Das Skript für die automatische Übernahme läuft nur auf `https://monkey.rltx.de/Devices?handler=Pair`. Erst dein Klick auf **Verbinden** sendet den Code an den Server.
+
+Ein Klick auf das Symbol gibt vorübergehend Zugriff auf den [aktiven Tab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab). Für andere Server und für automatische Aktionen fragt die Erweiterung [Websiteberechtigungen](https://developer.chrome.com/docs/extensions/reference/api/permissions) einzeln ab. Der Browser fasst Ports derselben Website zusammen. MatMonkey vergleicht zusätzlich Protokoll, Host und Port und prüft das Pfadpräfix. Beispielsweise passt `/artikel/` zu `/artikel/42`, aber nicht zu `/artikelarchiv`.
 
 Skripte laufen im Hauptdokument einer HTTP- oder HTTPS-Seite in einer eigenen JavaScript-Umgebung. Der gekoppelte MatMonkey-Ursprung, interne Browserseiten und Unterframes sind ausgenommen. Automatische Aktionen beginnen nach dem Laden des Dokuments. Ein reiner Routenwechsel innerhalb einer Web-App löst keinen neuen Dokumentaufruf aus. Skripte haben Zugriff auf den Seiteninhalt und können ihn verändern. Prüfe deshalb auch Skripte aus dem Store.
 

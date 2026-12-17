@@ -11,7 +11,9 @@
             <p>Version @AppVersion.Current · MatUi 0.12.0 · ASP.NET Core @Environment.Version.Major</p>
             <p>Verwalte deine Skripte und führe sie auf ausgewählten Websites mit der Browsererweiterung aus.</p>
             <div class="mat-actions">
-                <a class="mat-btn mat-btn--primary" href="/Devices">@Ui.Icon("plug")<span>Browser verbinden</span></a>
+                <form method="post" asp-page="/Devices" asp-page-handler="Pair">
+                    <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("plug")<span>Browser verbinden</span></button>
+                </form>
                 <a class="mat-btn mat-btn--secondary" href="https://github.com/Real-TTX/MatMonkey">@Ui.Icon("git")<span>GitHub</span></a>
             </div>
         </div>

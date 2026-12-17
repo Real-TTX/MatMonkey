@@ -10,15 +10,18 @@
 <div class="mat-stack">
     @if (Model.PairingCode != null)
     {
-        <section class="mat-card">
+        <section class="mat-card" data-matmonkey-pair>
             <div class="mat-card__head">@Ui.Icon("key")<h2 class="mat-card__title">Browser verbinden</h2></div>
             <div class="mat-card__body mat-stack">
-                <p>Trage diese Serveradresse und den Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten.</p>
-                <div class="mat-row"><code id="server-address">@Request.Scheme://@Request.Host</code>
-                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#server-address">@Ui.Icon("copy")<span>Adresse kopieren</span></button>
-                </div>
-                <div class="mat-row"><code id="pairing-code">@Model.PairingCode</code>
-                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#pairing-code">@Ui.Icon("copy")<span>Code kopieren</span></button>
+                <p id="pair-hint" role="status">Bestätige in der Erweiterung mit <strong>Verbinden</strong>. Falls sich kein Fenster öffnet, klicke in diesem Tab auf das MatMonkey-Symbol. Die Erweiterung übernimmt Adresse und Code.</p>
+                <div id="pair-details" class="mat-stack">
+                    <p class="mat-hint">Der Einmalcode gilt fünf Minuten. Bei Bedarf kannst du die Angaben auch von Hand übertragen.</p>
+                    <div class="mat-row"><code id="server-address">@Request.Scheme://@Request.Host</code>
+                        <button class="mat-btn mat-btn--secondary" type="button" data-copy="#server-address">@Ui.Icon("copy")<span>Adresse kopieren</span></button>
+                    </div>
+                    <div class="mat-row"><code id="pairing-code">@Model.PairingCode</code>
+                        <button class="mat-btn mat-btn--secondary" type="button" data-copy="#pairing-code">@Ui.Icon("copy")<span>Code kopieren</span></button>
+                    </div>
                 </div>
                 <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/Devices">@Ui.Icon("refresh")<span>Verbindung prüfen</span></a></div>
             </div>

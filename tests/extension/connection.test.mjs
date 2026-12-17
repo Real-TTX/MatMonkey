@@ -51,9 +51,12 @@ async function connect() {
     return (await settings()).device;
 }
 
-test('no host access at installation, no content scripts, no external messages', () => {
-    assert.equal(manifest.host_permissions, undefined);
-    assert.equal(manifest.content_scripts, undefined);
+test('only the pairing page has a content script, with no global tab access or external messages', () => {
+    assert.deepEqual(manifest.host_permissions, ['https://monkey.rltx.de/*']);
+    assert.deepEqual(manifest.content_scripts, [{
+        matches: ['https://monkey.rltx.de/Devices?handler=Pair'],
+        js: ['pair-page.js'], run_at: 'document_idle'
+    }]);
     assert.equal(manifest.externally_connectable, undefined);
     assert.ok(!manifest.permissions.includes('tabs'));
 });
