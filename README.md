@@ -27,7 +27,9 @@ Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der a
 
 ## Mit KI auf einer Website arbeiten
 
-Öffne auf der Zielseite **MatMonkey → KI**. Unter **Einmalige Aktion** kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**. Mit **Erweiterung erstellen** baust du stattdessen einen wiederverwendbaren Dialog innerhalb von MatMonkey. Den Entwurf prüfst und aktivierst du im Web.
+Unter **Meine Skripte → Mit KI erstellen** beschreibst du deine Erweiterung und gibst die Website an. Eine gespeicherte KI-Aktion kannst du mit **Als Erweiterung erstellen** als Vorlage übernehmen. Prüfe den Dialogentwurf, aktiviere ihn und speichere ihn. Öffne auf der Zielseite **MatMonkey → Skripte → Button auf Website anzeigen**. Nach deiner Freigabe öffnest du den Dialog direkt über seinen Button rechts unten auf der Website. [Anleitung für Website-Buttons](docs/extension.md#button-auf-der-website)
+
+Im Popup unter **KI → Erweiterung erstellen** kannst du für den Entwurf auch die Feldnamen der offenen Seite freigeben. Für eine **Einmalige Aktion** kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**.
 
 Im **Skript-Store** findest du den [Kleinanzeigen-Anzeigenmanager](docs/extension.md#kleinanzeigen-anzeigenmanager). Er kann aus Notizen und bis zu drei Fotos Titel, Beschreibung und einen geschätzten Preis vorschlagen. Du wählst einen Schlusstext, kontrollierst die Zielfelder und überträgst die Angaben. Die Veröffentlichung bleibt bei dir.
 

@@ -49,8 +49,10 @@ export async function review(script) {
 }
 
 export function approvalFor(script, approvals) {
-    if (script.trigger !== 'load') return undefined;
-    return approvals.find(a => a.id === script.id && a.hash === script.hash && a.origin === script.origin);
+    const launcher = script.kind === 'tool' && script.trigger === 'manual';
+    if (!launcher && script.trigger !== 'load') return undefined;
+    return approvals.find(a => a.id === script.id && a.hash === script.hash && a.origin === script.origin &&
+        (a.launcher === true) === launcher && (!launcher || a.path === script.path));
 }
 
 export function aiInput(page, script, options) {

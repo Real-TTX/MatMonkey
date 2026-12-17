@@ -118,6 +118,7 @@ public sealed class AiDatabaseTests
             Assert.Equal(2, api.Calls);
             app.Configuration["Ai:MonthlyTokens"] = "1000000";
             await CheckBrowserToolsAsync(sp, db, admin, user, api, ct);
+            await CheckWebToolsAsync(sp, db, admin, user, api, ct);
             await AiProfiles.DeleteAsync(sp, admin, id, ct);
             Assert.Equal(imported.Id, (await AiProfiles.ActiveAsync(sp, user, ct)).Profile.Id);
             await AiProfiles.DeleteAsync(sp, admin, imported.Id, ct);
@@ -203,6 +204,56 @@ public sealed class AiDatabaseTests
         Assert.Contains("image_url", api.LastPrompt);
         var log = Assert.Single((await AiJournal.ListAsync(sp, user, null, "assist", null, 1, ct)).Items);
         Assert.DoesNotContain(ToolTests.Photo, JsonSerializer.Serialize(log));
+    }
+
+    private static async Task CheckWebToolsAsync(IServiceProvider sp, NpgsqlDataSource db, ClaimsPrincipal admin,
+        ClaimsPrincipal user, FakeProvider api, CancellationToken ct)
+    {
+        const string answer = """{"text":"Anzeigenentwurf","tool":""" + ToolTests.Listing + "}";
+        var source = new Script
+        {
+            Name = "Template Manager", Kind = "ai", Code = "Erstelle einen Dialog zum Erfassen von Anzeigen.",
+            Origin = "https://markt.example:8443", Path = "/neu/", Trigger = "load", Enabled = true, AllowContext = true
+        };
+        var id = await Scripts.SaveAsync(db, user, source, ct);
+        Assert.Null(await ToolBuilder.FromActionAsync(db, admin, id, ct));
+        var input = await ToolBuilder.FromActionAsync(db, user, id, ct);
+        Assert.NotNull(input);
+        Assert.Equal(source.Code, input.Instruction);
+
+        var calls = api.Calls;
+        var preview = await ToolBuilder.PreviewAsync(sp, user, input, ct);
+        Assert.Contains(source.Code, preview);
+        Assert.DoesNotContain(source.Origin, preview);
+        Assert.DoesNotContain(source.Path, preview);
+        Assert.DoesNotContain(source.Name, preview);
+        Assert.Equal(calls, api.Calls);
+        api.Answers.Enqueue(answer);
+        var draftId = await ToolBuilder.CreateAsync(sp, user, input, ct);
+        Assert.Equal(preview, api.LastPrompt);
+        Assert.Equal(calls + 1, api.Calls);
+        Assert.NotEqual(id, draftId);
+        Assert.Null(await ToolBuilder.FromActionAsync(db, user, draftId, ct));
+        var draft = await Scripts.GetAsync(db, user, draftId, ct);
+        Assert.NotNull(draft);
+        Assert.Equal("tool", draft.Kind);
+        Assert.Equal("manual", draft.Trigger);
+        Assert.False(draft.Enabled);
+        Assert.False(draft.AllowContext);
+        Assert.Equal(source.Origin, draft.Origin);
+        Assert.Equal(source.Path, draft.Path);
+        Assert.Equal(source.Name, draft.Name);
+        Assert.Equal(draft.Name, ToolPlan.Parse(draft.Code).Name);
+        Assert.DoesNotContain(await Scripts.SyncAsync(db, user, ct), item => item.Id == draftId);
+        var entry = Assert.Single((await AiJournal.ListAsync(sp, user, null, "create", null, 1, ct)).Items, item => item.CanUndo);
+        await AiJournal.UndoAsync(sp, user, entry.Id, ct);
+        Assert.Null(await Scripts.GetAsync(db, user, draftId, ct));
+        Assert.True(await Scripts.GetAsync(db, user, id, ct) is { Revision: 1, Enabled: true, Kind: "ai" });
+
+        var fresh = new ToolDescription { Origin = "https://other.example", Instruction = "Erstelle einen Entwurf." };
+        api.Answers.Enqueue(answer);
+        var freshId = await ToolBuilder.CreateAsync(sp, user, fresh, ct);
+        Assert.True(await Scripts.GetAsync(db, user, freshId, ct) is { Name: "Inserat", Path: "/", Enabled: false });
     }
 
     private static async Task ExecuteAsync(NpgsqlDataSource source, string sql)

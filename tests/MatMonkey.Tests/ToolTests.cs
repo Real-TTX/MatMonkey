@@ -96,6 +96,19 @@ public sealed class ToolTests
     }
 
     [Fact]
+    public void ImagesAloneAreValidButCannotFallBackToAnEmptyTextRequest()
+    {
+        var data = ToolInput.Prepare(ToolPlan.Parse(Listing), new() { ["title"] = "" }, [Photo, Photo], true);
+        var prompt = AiPrompt.Build(new ConfigurationManager(), null, "assist", "", null, true, data);
+        var parts = AiTransport.UserContent(prompt, false).AsArray();
+        Assert.Equal(3, parts.Count);
+        var payload = new JsonObject { ["messages"] = new JsonArray(new JsonObject { ["content"] = parts }) };
+        var error = Assert.Throws<AiException>(() => AiTransport.RemoveUnsupportedImages(payload, "unsupported image input"));
+        Assert.Contains("bildfähiges Modell", error.Message);
+        Assert.Equal(3, parts.Count);
+    }
+
+    [Fact]
     public void SuggestionsOnlyAddressExistingFieldsAndContainPlainText()
     {
         var plan = ToolPlan.Parse(Listing);

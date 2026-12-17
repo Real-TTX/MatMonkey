@@ -29,6 +29,19 @@ public sealed class LibraryTests
     public void WebOriginsCanonicalized(string input, string expected) =>
         Assert.Equal(expected, Scripts.ValidateOrigin(input));
 
+    [Theory]
+    [InlineData("https://*.example", "/", "Name", "Auftrag")]
+    [InlineData("https://example.org", "ohne-slash", "Name", "Auftrag")]
+    [InlineData("https://example.org", "/?private", "Name", "Auftrag")]
+    [InlineData("https://example.org", "/", "<script>", "Auftrag")]
+    [InlineData("https://example.org", "/", "Name", " ")]
+    public async Task InvalidToolDescriptionsStopBeforeProviderAccess(string origin, string path, string name, string instruction)
+    {
+        var input = new ToolDescription { Origin = origin, Path = path, Name = name, Instruction = instruction };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ToolBuilder.CreateAsync(null!, new(), input, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => ToolBuilder.CreateAsync(null!, Member(1), input, default));
+    }
+
     [Fact]
     public void TemplatesArePrivateCopiesWithoutAutomaticActivation()
     {

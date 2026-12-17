@@ -38,15 +38,20 @@ public static class Scripts
         return result;
     }
 
+    internal static void ValidatePath(string? path)
+    {
+        if (path is not { Length: > 0 and <= 500 } || path[0] != '/' ||
+            path.Any(c => char.IsControl(c) || c is '?' or '#' or '\\' or '*'))
+            throw new ArgumentException("Der Pfad muss mit / beginnen. Verwende keine Platzhalter, Parameter oder Anker.");
+    }
+
     public static void Validate(Script script)
     {
         script.Name = script.Name?.Trim() ?? "";
         if (script.Name.Length is 0 or > 100 || script.Name.Any(char.IsControl))
             throw new ArgumentException("Der Name braucht 1 bis 100 Zeichen.");
         script.Origin = ValidateOrigin(script.Origin);
-        if (script.Path is not { Length: > 0 and <= 500 } || script.Path[0] != '/' ||
-            script.Path.Any(c => char.IsControl(c) || c is '?' or '#' or '\\' or '*'))
-            throw new ArgumentException("Der Pfad muss mit / beginnen. Verwende keine Platzhalter, Parameter oder Anker.");
+        ValidatePath(script.Path);
         if (script.Kind is not ("js" or "ai" or "tool") || script.Trigger is not ("manual" or "load"))
             throw new ArgumentException("Wähle einen gültigen Typ und Auslöser.");
         if (script.Kind == "tool")
@@ -175,13 +180,13 @@ public static class Scripts
     private static InvalidOperationException Conflict() =>
         new("Das Skript wurde inzwischen geändert oder gelöscht. Lade es erneut, bevor du fortfährst.");
 
-    internal static Task<long> ToolDraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, string code,
-        long runId, CancellationToken ct)
+    internal static Task<long> ToolDraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, string path,
+        ToolPlan plan, long runId, CancellationToken ct)
     {
         Library.Owner(user);
         return WriteAsync(db, user, new Script
         {
-            Name = ToolPlan.Parse(code).Name, Kind = "tool", Origin = origin, Code = code
+            Name = plan.Name, Kind = "tool", Origin = origin, Path = path, Code = plan.ToJson()
         }, runId, ct);
     }
 

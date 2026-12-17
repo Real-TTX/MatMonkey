@@ -29,7 +29,7 @@ if (title) title.style.outline = "3px solid currentColor";
 
 Speichere das Skript. Öffne auf der Zielseite erneut das Popup, wähle das Skript, kontrolliere seinen Quelltext und drücke **Jetzt starten**. Die Umrandung verschwindet beim Neuladen.
 
-Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Skript im Popup, prüfe die Website und wähle **Beim Laden starten**. Erlaube den Zugriff auf diese Website. Lade die Seite neu. Die Zahl am Symbol zeigt die Anzahl der Aktionen, ein Ausrufezeichen kennzeichnet einen Fehler. Im Popup stehen die Ergebnisse. Unter **Gerät → Automatische Skripte** kannst du Freigaben auch auf anderen Websites beenden.
+Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Skript im Popup, prüfe die Website und wähle **Beim Laden starten**. Erlaube den Zugriff auf diese Website. Lade die Seite neu. Die Zahl am Symbol zeigt die Anzahl der Aktionen, ein Ausrufezeichen kennzeichnet einen Fehler. Im Popup stehen die Ergebnisse. Unter **Gerät → Website-Buttons und Automatik** kannst du Freigaben auch auf anderen Websites beenden.
 
 ## Einmalige Aktionen und eigene Erweiterungen
 
@@ -40,10 +40,19 @@ Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Sk
 
 **Formularstruktur freigeben** liefert der KI die angezeigten Feldnamen, Typen und Ziele ohne eingegebene Formularwerte. **Auswahl oder Seitentext freigeben** ist unabhängig davon. Prüfe beide Vorschauen auf private Inhalte. **Anweisung anzeigen** sendet die freigegebenen Angaben zur Vorschau an deinen Server. Erst beim Start geht der Auftrag an den KI-Anbieter.
 
+### Button auf der Website
+
+1. Wähle in der Web-App **Meine Skripte → Mit KI erstellen**. Oder öffne eine gespeicherte KI-Aktion und wähle **Als Erweiterung erstellen**. Die ursprüngliche Aktion bleibt erhalten.
+2. Beschreibe die Felder und die gewünschten Aktionen. Lege die Website, den Pfad und optional den Namen auf dem Button fest. Wähle **Entwurf erstellen**, prüfe die Schritte und setze **Aktivieren und an verbundene Browser übertragen**. Klicke auf **Speichern**.
+3. Öffne die Zielseite. Wähle im MatMonkey-Popup unter **Skripte** beim gewünschten Dialog **Button auf Website anzeigen**. Bestätige den Zugriff auf diese Website. Diese Freigabe gilt pro Browser und Fassung der Erweiterung.
+4. Der Button erscheint rechts unten auf passenden Seiten und öffnet den Dialog. Du kannst mehrere Dialoge einblenden und die Leiste über das Minus minimieren. Der Seitenaufruf löst für den Button keine KI-Anfrage aus. Erst im Dialog entscheidest du, welche Angaben du überträgst.
+
+Mit **Button entfernen** im Popup blendest du ihn wieder aus. Unter **Gerät → Website-Buttons und Automatik** siehst du alle Freigaben. Nach Änderungen am Dialog gibst du den Button erneut frei. Eine deaktivierte Erweiterung verschwindet bei der nächsten Synchronisierung. Auf der gekoppelten MatMonkey-Instanz, internen Browserseiten und geschützten Seiten steht kein Button zur Verfügung.
+
 ### Kleinanzeigen-Anzeigenmanager
 
 1. Öffne im **Skript-Store** die Vorlage **Kleinanzeigen · Anzeigenmanager**. Trage die genaue Website des Anzeigenformulars ein, etwa `https://www.kleinanzeigen.de`. Prüfe den vorgegebenen Schlusstext, aktiviere die Vorlage und speichere sie.
-2. Öffne das Anzeigenformular und wähle in MatMonkey unter **Skripte** den Anzeigenmanager. Trage bekannte Details wie Zustand und Zubehör ein. Optional kannst du bis zu drei Fotos als JPEG, PNG oder WebP mit je höchstens 16 MiB auswählen.
+2. Öffne den Anzeigenmanager über seinen Website-Button oder das Popup. Du kannst direkt mit bis zu drei Fotos als JPEG, PNG oder WebP mit je höchstens 16 MiB beginnen. Die KI wertet alle Ansichten zusammen aus. Ergänze bei Bedarf Zustand und Zubehör.
 3. Für KI-Vorschläge gibst du die Dialogfelder, Hinweise und ausgewählten Bilder frei und klickst auf **Mit KI ausfüllen**. Die Erkennung setzt ein bildfähiges Modell voraus. Kontrolliere Modellbezeichnung, Zustand und Preis. Der Preis ist eine Schätzung ohne Live-Suche. Du kannst alle Felder auch von Hand ausfüllen.
 4. Wähle, ob und wo der Schlusstext angehängt wird. Änderungen im Dialog gelten für diesen Aufruf. Unter **Bearbeiten** passt du die Vorlage dauerhaft an.
 5. Prüfe die Zuordnung von Titel, Beschreibung und Preis. Bei fehlenden Feldern öffne zuerst den betreffenden Formularabschnitt und wähle **Felder suchen**. Wähle das passende Ziel aus der Liste oder deaktiviere den Schritt. **Anwenden** überträgt die ausgewählten Angaben. Lade die Fotos für das Inserat auf der Website selbst hoch und veröffentliche es nach deiner Prüfung.
@@ -67,7 +76,7 @@ Für die direkte Kopplung und die Server-API fordert die Erweiterung bei der Ins
 
 Ein Klick auf das Symbol gibt vorübergehend Zugriff auf den [aktiven Tab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab). Für andere Server und für automatische Aktionen fragt die Erweiterung [Websiteberechtigungen](https://developer.chrome.com/docs/extensions/reference/api/permissions) einzeln ab. Der Browser fasst Ports derselben Website zusammen. MatMonkey vergleicht zusätzlich Protokoll, Host und Port und prüft das Pfadpräfix. Beispielsweise passt `/artikel/` zu `/artikel/42`, aber nicht zu `/artikelarchiv`.
 
-Skripte laufen im Hauptdokument einer HTTP- oder HTTPS-Seite in einer eigenen JavaScript-Umgebung. Der gekoppelte MatMonkey-Ursprung, interne Browserseiten und Unterframes sind ausgenommen. Automatische Aktionen beginnen nach dem Laden des Dokuments. Ein reiner Routenwechsel innerhalb einer Web-App löst keinen neuen Dokumentaufruf aus. Skripte haben Zugriff auf den Seiteninhalt und können ihn verändern. Prüfe deshalb auch Skripte aus dem Store.
+Skripte laufen im Hauptdokument einer HTTP- oder HTTPS-Seite in einer eigenen JavaScript-Umgebung. Der gekoppelte MatMonkey-Ursprung, interne Browserseiten und Unterframes sind ausgenommen. Automatische Aktionen beginnen nach dem Laden des Dokuments. Bei einem Pfadwechsel innerhalb einer Web-App aktualisiert MatMonkey die sichtbaren Buttons, ohne automatische Aktionen erneut auszuführen. Skripte haben Zugriff auf den Seiteninhalt und können ihn verändern. Prüfe deshalb auch Skripte aus dem Store.
 
 MatMonkey prüft den Skriptstand vor der Ausführung und synchronisiert beim Öffnen, über die Schaltfläche rechts oben und regelmäßig im Hintergrund. Abschalten, Widerruf oder eine Änderung der Skriptversion entziehen bei der nächsten Synchronisierung die automatische Freigabe. Bereits ausgeführte Änderungen bleiben bis zum Neuladen der Seite sichtbar. Ist der Server nicht erreichbar, startet kein zwischengespeicherter Code.
 

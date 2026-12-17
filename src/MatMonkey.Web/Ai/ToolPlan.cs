@@ -67,9 +67,11 @@ internal sealed partial record ToolPlan
     private static bool ValidValue(ToolField field, string? value) =>
         Plain(value, 3000) && (field.Type != "number" || value == "" || NumberPattern().IsMatch(value!.Trim()));
 
+    internal static bool ValidName(string name) => Label(name, 80);
+
     private void Validate()
     {
-        if (!Label(Name, 80) || !Plain(Instruction, 2000) || !Plain(Suffix, 2000) || SuffixField == null)
+        if (!ValidName(Name) || !Plain(Instruction, 2000) || !Plain(Suffix, 2000) || SuffixField == null)
             throw new AiException("Name, KI-Anweisung und Zusatztext müssen gültigen Klartext enthalten.");
         if (Fields is not { Length: <= 16 } || Steps is not { Length: <= 24 } || Fields.Length + Steps.Length == 0)
             throw new AiException("Mindestens ein Feld oder ein Schritt ist nötig. Erlaubt sind bis zu 16 Felder und 24 Schritte.");

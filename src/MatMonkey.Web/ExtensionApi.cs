@@ -132,7 +132,7 @@ internal static class ExtensionApi
             if (action == "once") return new { result.Text, result.Tool };
             if (action == "assist") return new { result.Text, result.Values };
             var draft = action == "create"
-                ? await Scripts.ToolDraftAsync(db, http.User, origin, result.Tool!.ToJson(), result.RunId, ct)
+                ? await Scripts.ToolDraftAsync(db, http.User, origin, "/", result.Tool!, result.RunId, ct)
                 : await Scripts.DraftAsync(db, http.User, origin, result.Effect, result.Selector, result.RunId, ct);
             var editUrl = $"{http.Request.Scheme}://{http.Request.Host}/Scripts/Edit?id={draft}";
             if (action == "create") return new { result.Text, result.Tool, editUrl };

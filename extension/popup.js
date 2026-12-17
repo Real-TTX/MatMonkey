@@ -62,12 +62,13 @@ function button(label, onClick) {
 
 function renderApprovals() {
     byId('approved').replaceChildren();
-    byId('grants').querySelector('summary').textContent = 'Automatische Skripte (' + state.approvals.length + ')';
+    byId('grants').querySelector('summary').textContent = 'Website-Buttons und Automatik (' + state.approvals.length + ')';
     for (const approval of state.approvals) {
         const entry = document.createElement('div');
         const text = document.createElement('span');
-        text.textContent = approval.name + ' · ' + approval.origin + (approval.consent ? ' · mit Seitentext' : '');
-        entry.append(text, button('Beenden', () => stop(approval.id)));
+        text.textContent = approval.name + ' · ' + approval.origin + (approval.launcher ? approval.path : '') +
+            (approval.consent ? ' · mit Seitentext' : '');
+        entry.append(text, button(approval.launcher ? 'Button entfernen' : 'Beenden', () => stop(approval)));
         byId('approved').append(entry);
     }
     show('grants', state.approvals.length);
@@ -105,6 +106,14 @@ function renderCatalog() {
         row.querySelector('.mat-item__title').textContent = script.name;
         row.querySelector('.mat-item__text').textContent = tool ? 'Erweiterung · Dialog öffnen' : (ai ? 'KI' : 'JavaScript') + ' · ' + mode;
         row.querySelector('button').onclick = () => tool ? dialog('saved', script.hash) : openReview(script);
+        if (tool) {
+            const toggle = button(script.approval ? 'Button entfernen' : 'Button auf Website anzeigen',
+                () => script.approval ? stop(script.approval) : pin(script));
+            toggle.title = script.origin + script.path;
+            const entry = row.querySelector('li');
+            entry.classList.add('tool-entry');
+            entry.append(toggle);
+        }
         byId('scripts').append(row);
     }
     byId('empty').textContent = !state.page ? 'Auf dieser Seite sind Skripte gesperrt.' :
@@ -122,6 +131,8 @@ function openReview(script) {
     byId('source-label').textContent = ai ? 'KI-Anweisung' : 'JavaScript';
     byId('source').textContent = script.code;
     byId('edit').href = state.server + '/Scripts/Edit?id=' + script.id;
+    show('convert', ai);
+    if (ai) byId('convert').href = state.server + '/Scripts/CreateTool?source=' + script.id;
     byId('scope').textContent = 'Gilt für alle Adressen, die mit ' + script.origin + script.path + ' beginnen.' +
         (script.approval?.consent ? ' Der Seitentext wird automatisch übermittelt.' : '') +
         (ai ? ' KI-Aufrufe können Kosten verursachen.' : ' Prüfe den Code vor der Freigabe.');
@@ -248,11 +259,19 @@ async function refresh() {
     renderResults();
 }
 
-function stop(id) {
+function pin(script) {
     busy(async () => {
-        await send('stop', { id });
+        await send('pin', { hash: script.hash });
         await refresh();
-        return 'Automatik beendet.';
+        return 'Der Button erscheint rechts unten auf der Website.';
+    }, 'Websitezugriff wird geprüft …');
+}
+
+function stop(approval) {
+    busy(async () => {
+        await send('stop', { id: approval.id });
+        await refresh();
+        return approval.launcher ? 'Button entfernt.' : 'Automatik beendet.';
     });
 }
 
@@ -305,7 +324,7 @@ byId('approve').onclick = () => busy(async () => {
     await refresh();
     return 'Automatik aktiv. Sie startet beim nächsten Laden.';
 });
-byId('stop').onclick = () => stop(selected.id);
+byId('stop').onclick = () => stop(selected.approval);
 byId('execute').onclick = () => {
     if (selected.kind === 'ai') return runAi(selected, false);
     busy(async () => {

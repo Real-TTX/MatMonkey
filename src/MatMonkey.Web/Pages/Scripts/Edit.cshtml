@@ -44,7 +44,14 @@
                     </label>
                     <textarea asp-for="Input.Code" class="mat-textarea mat-mono script-code" spellcheck="false" autocapitalize="off" required rows="12" maxlength="100000"></textarea>
                     <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">JavaScript kann Seiteninhalte lesen und verändern. Führe nur geprüften Code aus.</span>
-                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="ai">Maximal 2.000 Zeichen. Der Browser zeigt die Antwort als Text an.</span>
+                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="ai">
+                        Eine KI-Aktion liefert eine Textantwort. Maximal 2.000 Zeichen.
+                        @if (Model.Input is { Kind: "ai", Id: > 0 })
+                        {
+                            <a asp-page="CreateTool" asp-route-source="@Model.Input.Id">Als Erweiterung erstellen</a>
+                            <text>übernimmt die gespeicherte Anweisung für einen neuen Dialog.</text>
+                        }
+                    </span>
                     <span class="mat-error"></span>
                 </div>
             </div></div>
@@ -74,6 +81,7 @@
         </div>
     </div>
     <label class="mat-check"><input asp-for="Input.Enabled" /><span class="mat-check__text">Aktivieren und an verbundene Browser übertragen</span></label>
+    <p class="mat-hint" data-show-if="#Input_Kind" data-show-value="tool">Aktiviere und speichere die Erweiterung. Öffne dann die Zielseite und wähle im MatMonkey-Popup unter „Skripte“ einmal „Button auf Website anzeigen“.</p>
     <div class="mat-btn-row">
         <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("save")<span>Speichern</span></button>
         <a class="mat-btn mat-btn--secondary" href="/">Zurück</a>

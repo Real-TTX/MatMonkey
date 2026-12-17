@@ -21,7 +21,7 @@ Jedes Profil hat einen getrennten Zugang. MatMonkey erneuert das Zugriffstoken v
 
 ## Eigene Erweiterungen
 
-Mit **KI → Erweiterung erstellen** erzeugst du einen inaktiven Entwurf für eine Website. Nach der Prüfung und Aktivierung steht er als Dialog unter **Skripte** bereit. Für einen einzelnen Auftrag wähle **Einmalige Aktion**. Beide Wege nutzen dieselben geprüften Schritte. Eine [Anleitung mit Anzeigenmanager](extension.md#kleinanzeigen-anzeigenmanager) zeigt die Bedienung.
+Mit **Meine Skripte → Mit KI erstellen** im Web oder **KI → Erweiterung erstellen** im Popup erzeugst du einen inaktiven Entwurf für eine Website. Auch eine gespeicherte KI-Aktion lässt sich über **Als Erweiterung erstellen** in einen neuen Dialog übernehmen. Prüfe und aktiviere den Entwurf und wähle anschließend im Popup auf der Zielseite **Skripte → Button auf Website anzeigen**. Für einen einzelnen Auftrag wähle **Einmalige Aktion**. Beide Wege nutzen dieselben geprüften Schritte. Die [Anleitung mit Anzeigenmanager](extension.md#button-auf-der-website) zeigt die Bedienung.
 
 Du kannst eine Vorlage auch selbst anlegen. Wähle im Editor **Erweiterung mit Dialog** und lege die Felder unter **Dein Dialog** an. Unter **Aktionen auf der Website** verknüpfst du ein Feld mit dem gewünschten Ziel. **Anweisung für die KI** bestimmt, welche Vorschläge die Erweiterung später erzeugen soll. Für wiederkehrende Texte gibt es **Optionaler Schlusstext**.
 

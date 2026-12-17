@@ -68,6 +68,7 @@
           <h2 id="draft-title"></h2>
           <p id="draft-text"></p>
           <ul id="summary"></ul>
+          <p class="mat-hint">Aktiviere und speichere den Entwurf. Öffne danach MatMonkey auf der Zielseite und wähle unter „Skripte“ die Option „Button auf Website anzeigen“.</p>
           <div class="mat-btn-row">
             <a id="draft-link" class="mat-btn mat-btn--primary" target="_blank" rel="noopener noreferrer">
               <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-edit"></use></svg>Entwurf prüfen und aktivieren
@@ -84,15 +85,16 @@
             <p id="task"></p>
           </div>
           <div class="mat-field">
-            <label class="mat-label" for="hints">Zusätzliche Hinweise</label>
-            <textarea class="mat-textarea" id="hints" rows="2" maxlength="2000" placeholder="Was soll die KI bei diesem Aufruf beachten?"></textarea>
-          </div>
-          <div class="mat-field">
-            <label class="mat-label" for="photos">Bilder</label>
+            <label class="mat-label" for="photos">Bilder auswerten</label>
             <div class="mat-upload mat-upload--compact" data-upload data-max-size="16MB" data-max-files="3" data-paste>
               <input class="mat-upload__input" type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple>
             </div>
-            <p class="mat-hint">Bilder werden vor dem Senden verkleinert und ohne Dateinamen oder Kameradaten übermittelt.</p>
+            <p class="mat-hint" id="photo-hint" role="status">Du kannst mit Bildern allein starten. Wähle bis zu drei Fotos aus oder ziehe sie hierher.</p>
+            <p class="mat-hint">MatMonkey verkleinert die Bilder und entfernt Dateinamen und Kameradaten vor der Übertragung.</p>
+          </div>
+          <div class="mat-field">
+            <label class="mat-label" for="hints">Zusätzliche Hinweise (optional)</label>
+            <textarea class="mat-textarea" id="hints" rows="2" maxlength="2000" placeholder="Was soll die KI bei diesem Aufruf beachten?"></textarea>
           </div>
           <label class="mat-check">
             <input id="consent" type="checkbox">

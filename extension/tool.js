@@ -313,16 +313,21 @@ function suggest(preview) {
         });
         const result = await ask(input, preview);
         if (preview) return { section: 'preview' };
+        let updated = 0;
         for (const [key, value] of Object.entries(result.values)) {
-            if (fields.has(key) && typeof value === 'string' && value.trim()) fields.get(key).value = value;
+            if (!fields.has(key) || typeof value !== 'string' || !value.trim()) continue;
+            fields.get(key).value = value;
+            updated++;
         }
         el('reply').textContent = result.text;
         show('reply', result.text);
         el('consent').checked = false;
         consentChanged();
         updateSamples();
+        if (input.images.length && !updated)
+            return { message: 'Keine Feldvorschläge. Prüfe den KI-Hinweis, ergänze Details oder wähle deutlichere Bilder.', warning: true, section: 'form-card' };
         return { message: 'Prüfe die Vorschläge und mögliche Schätzwerte vor dem Anwenden.', section: 'form-card' };
-    }, preview ? 'Vorschau wird geladen …' : 'Die KI verarbeitet deine Angaben …');
+    }, preview ? 'Vorschau wird geladen …' : el('photos').files.length ? 'Die KI wertet deine Bilder aus …' : 'Die KI verarbeitet deine Angaben …');
 }
 
 async function apply() {
@@ -359,6 +364,16 @@ el('preview-plan').onclick = () => plan(true);
 el('preview-ai').onclick = () => suggest(true);
 el('suggest').onclick = () => suggest(false);
 el('consent').onchange = consentChanged;
+const photoHint = el('photo-hint').textContent;
+el('workspace').addEventListener('mat:upload-change', event => {
+    const count = event.detail.files.length;
+    el('photo-hint').textContent = count
+        ? (count === 1 ? 'Ein Bild ausgewählt.' : count + ' Bilder ausgewählt.') + ' Gib die Bilder frei und wähle „Mit KI ausfüllen“.'
+        : photoHint;
+    el('consent').checked = false;
+    consentChanged();
+    show('preview', false);
+});
 el('workspace').oninput = event => {
     show('preview', false);
     if (event.target !== el('consent')) {

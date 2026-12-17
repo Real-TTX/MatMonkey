@@ -218,6 +218,9 @@ internal static class AiTransport
             !(error.Contains("support") || error.Contains("unsupported") || error.Contains("not allowed") ||
               error.Contains("invalid") || error.Contains("unterstützt"))) return false;
         var request = JsonNode.Parse(parts[0]!["text"]!.GetValue<string>())!.AsObject();
+        if (string.IsNullOrWhiteSpace(request["instruction"]?.ToString()) &&
+            request["values"]?.AsObject().Any(field => !string.IsNullOrWhiteSpace(field.Value?.ToString())) != true)
+            throw new AiException("Das aktive Modell hat die Bilder abgelehnt. Wähle ein bildfähiges Modell oder ergänze Textangaben.", 502);
         request["images"] = 0;
         request["imageWarning"] = "Die Fotos konnten nicht verarbeitet werden. Nutze nur die Textangaben. Fehlen diese, gib leere values zurück.";
         message["content"] = request.ToJsonString();

@@ -54,7 +54,9 @@ public class EditModel(NpgsqlDataSource db) : PageModel
                 await Business.Scripts.DeleteAsync(db, User, Input.Id, Input.Revision, ct);
             else
                 await Business.Scripts.SaveAsync(db, User, Input, ct);
-            TempData["Flash"] = delete ? "Skript gelöscht." : "Skript gespeichert.";
+            TempData["Flash"] = delete ? "Skript gelöscht." : Input is { Kind: "tool", Enabled: true }
+                ? "Öffne MatMonkey auf der Zielseite und wähle „Button auf Website anzeigen“."
+                : "Skript gespeichert.";
             return RedirectToPage("/Index");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
