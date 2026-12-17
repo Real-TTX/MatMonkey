@@ -1,0 +1,25 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="de" data-app="matmonkey">
+<partial name="_Head" />
+<body>
+    @Ui.Sprite
+    <main class="mat-auth" id="main">
+        <section class="mat-auth__card" aria-labelledby="account-title">
+            <div class="mat-auth__brand">
+                <img class="mat-logo" src="/logo.svg" alt="" width="56" height="56" />
+                <h1 id="account-title">@ViewData["Title"]</h1>
+                @if (ViewData["Intro"] is string intro)
+                {
+                    <p class="mat-muted">@intro</p>
+                }
+            </div>
+            @RenderBody()
+        </section>
+    </main>
+    <script src="/matui/matui.js" asp-append-version="true"></script>
+    <script src="/app.js" asp-append-version="true"></script>
+</body>
+</html>

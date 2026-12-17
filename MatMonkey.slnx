@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/MatMonkey.Web/MatMonkey.Web.csproj" />
+  <Project Path="tests/MatMonkey.Tests/MatMonkey.Tests.csproj" />
+</Solution>

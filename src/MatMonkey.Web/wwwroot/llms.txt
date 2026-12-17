@@ -1,0 +1,10 @@
+# MatMonkey
+
+> Selbst gehostete Verwaltung für Userskripte und KI-Aktionen im Browser.
+
+## Dokumentation
+
+- [Installation](https://github.com/Real-TTX/MatMonkey#readme)
+- [Erweiterung](https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md)
+- [KI-Profile](https://github.com/Real-TTX/MatMonkey/blob/main/docs/ai.md)
+- [Plattform](https://github.com/Real-TTX/MatMonkey/blob/main/docs/platform.md)

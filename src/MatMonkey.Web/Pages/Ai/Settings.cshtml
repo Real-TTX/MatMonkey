@@ -1,0 +1,46 @@
+@page
+@using MatMonkey.Web.Ai
+@model MatMonkey.Web.Pages.Ai.SettingsModel
+@{
+    ViewData["Title"] = "KI-Einstellungen";
+    ViewData["Icon"] = "sparkles";
+    ViewData["PageSub"] = "Eine gemeinsame Anweisung gilt für alle Profile und alle Aufträge.";
+}
+<partial name="_Tabs" model="@("Settings")" />
+<form method="post" class="mat-form" novalidate>
+    @if (Model.Error != null)
+    {
+        <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<div class="mat-alert__body">@Model.Error</div></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Instruction">Grundanweisung</label>
+                <textarea class="mat-textarea" rows="5" asp-for="Instruction" maxlength="6000" placeholder="@AiService.DefaultInstruction"></textarea>
+                <span class="mat-hint">Leer lassen, um die eingeblendete Standardanweisung zu verwenden.</span>
+            </div>
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Example">Auftrag für die Vorschau</label>
+                <input class="mat-input" asp-for="Example" maxlength="6000" />
+                <span class="mat-hint">Die Vorschau bleibt auf diesem Server. Sie verbraucht keine Tokens.</span>
+            </div>
+            <fieldset class="mat-field">
+                <legend class="mat-label">Art des Auftrags</legend>
+                <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-text" value="text" /><span>Text</span></label>
+                <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-script" value="script" /><span>Skript</span></label>
+            </fieldset>
+            @if (Model.Preview != null)
+            {
+                <div class="mat-field">
+                    <label class="mat-label" for="preview">Vollständige Anweisung</label>
+                    <textarea id="preview" class="mat-textarea mat-mono" rows="10" readonly>@Model.Preview</textarea>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="mat-btn-row">
+        <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("save")<span>Speichern</span></button>
+        <button class="mat-btn mat-btn--secondary" type="submit" asp-page-handler="Preview">@Ui.Icon("eye")<span>Vollständige Anweisung anzeigen</span></button>
+        <a class="mat-btn mat-btn--secondary" asp-page="Index">@Ui.Icon("back")<span>Zurück</span></a>
+    </div>
+</form>

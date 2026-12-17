@@ -1,0 +1,30 @@
+@page
+@model MatMonkey.Web.Pages.Account.LoginModel
+@{
+    Layout = "_Authentication";
+    ViewData["Title"] = Model.Linking ? "Konto verbinden" : "Bei MatMonkey anmelden";
+    ViewData["Intro"] = Model.Linking
+        ? $"Ein lokales Konto passt zu {Model.IdentityName}. Bestätige die Verbindung mit dem lokalen Passwort."
+        : "Melde dich mit deinem lokalen Konto an.";
+}
+<form class="mat-form" method="post" novalidate>
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <input type="hidden" name="Linking" value="@(Model.Linking ? "true" : "false")" />
+    <partial name="_Validation" model="Model.Error" />
+    <partial name="_Credentials" model="(Model.Name, false)" />
+    <div class="mat-btn-row mat-btn-row--plain">
+        <button type="submit" class="mat-btn mat-btn--primary">
+            @Ui.Icon("login")<span>@(Model.Linking ? "Konto verbinden" : "Anmelden")</span>
+        </button>
+        @if (Model.Linking)
+        {
+            <button type="submit" asp-page-handler="Cancel" formnovalidate class="mat-btn mat-btn--ghost">Abbrechen</button>
+        }
+        else if (Model.IdentityEnabled)
+        {
+            <a class="mat-btn mat-btn--secondary" asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl">
+                @Ui.Icon("key")<span>Mit MatIdentity</span>
+            </a>
+        }
+    </div>
+</form>

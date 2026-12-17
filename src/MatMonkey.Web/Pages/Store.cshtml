@@ -1,0 +1,29 @@
+@page
+@{
+    ViewData["Title"] = "Skript-Store";
+    ViewData["Icon"] = "store";
+    ViewData["PageSub"] = "Öffne eine Vorlage, prüfe den Inhalt und wähle deine Website. Jede Kopie gehört nur dir.";
+    var toolbar = new Toolbar("Vorlage suchen", new() { [""] = "Alle Kategorien", ["Lesen"] = "Lesen", ["Navigation"] = "Navigation", ["Entwicklung"] = "Entwicklung", ["KI"] = "KI" },
+        new() { [""] = "Empfehlungen", ["name"] = "Name" });
+    var items = Business.Store.List(User, Request.Query["q"], Request.Query["filter"], Request.Query["sort"]).ToArray();
+}
+<div class="mat-list">
+    <partial name="_Toolbar" model="toolbar" />
+    @if (items.Length == 0)
+    {
+        <div class="mat-empty mat-empty--framed"><h2 class="mat-empty__title">Keine passenden Vorlagen</h2><a href="/Store">Alle Vorlagen</a></div>
+    }
+    <div class="mat-gallery templates">
+        @foreach (var item in items)
+        {
+            <a class="mat-tile" href="/Scripts/Edit?template=@item.Key">
+                <div class="mat-tile__body">
+                    <div class="template-heading"><span class="mat-empty__icon">@Ui.Icon(item.Icon)</span><span class="mat-tile__meta">@item.Category</span></div>
+                    <h2 class="mat-tile__title">@item.Name</h2>
+                    <p class="mat-muted">@item.Description</p>
+                </div>
+            </a>
+        }
+    </div>
+    <div class="mat-actions"><a class="mat-btn mat-btn--secondary" href="/">@Ui.Icon("back")<span>Meine Skripte</span></a></div>
+</div>

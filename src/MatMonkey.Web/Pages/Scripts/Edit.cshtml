@@ -1,0 +1,81 @@
+@page
+@model MatMonkey.Web.Pages.Scripts.EditModel
+@{
+    ViewData["Title"] = Model.Input.Id == 0 ? "Neues Skript" : "Skript bearbeiten";
+    ViewData["Icon"] = "code";
+}
+<form method="post" class="mat-form" novalidate>
+    <input type="hidden" asp-for="Input.Id" />
+    <input type="hidden" asp-for="Input.Revision" />
+    <div asp-validation-summary="All" class="mat-alert mat-alert--danger" role="alert"></div>
+    <div data-tabs>
+        <div class="mat-tabs" role="tablist" aria-label="Skript">
+            <button type="button" class="mat-tab" role="tab" id="main-tab" aria-controls="editor" aria-selected="true">@Ui.Icon("code")<span>Inhalt</span></button>
+            <button type="button" class="mat-tab" role="tab" id="run-tab" aria-controls="rules" aria-selected="false" tabindex="-1">@Ui.Icon("play")<span>Ausführung</span></button>
+        </div>
+        <div class="mat-tabpanel" id="editor" role="tabpanel" aria-labelledby="main-tab">
+            <div class="mat-card"><div class="mat-card__body mat-form__grid">
+                <div class="mat-field">
+                    <label class="mat-label" asp-for="Input.Name">Name</label>
+                    <input class="mat-input" asp-for="Input.Name" required maxlength="100" placeholder="Mein Lesemodus" />
+                    <span class="mat-error"></span>
+                </div>
+                <div class="mat-field">
+                    <label class="mat-label" asp-for="Input.Kind">Typ</label>
+                    <select class="mat-select" asp-for="Input.Kind">
+                        <option value="js">JavaScript</option>
+                        <option value="ai">KI-Aktion</option>
+                    </select>
+                </div>
+                <div class="mat-field mat-field--full">
+                    <label class="mat-label" asp-for="Input.Origin">Website</label>
+                    <input class="mat-input" asp-for="Input.Origin" type="url" required maxlength="300" placeholder="https://example.org" autocomplete="off" />
+                    <span class="mat-hint">Nur diese Adresse einschließlich Protokoll und Port. Den Pfad legst du unter „Ausführung“ fest.</span>
+                    <span class="mat-error"></span>
+                </div>
+                <div class="mat-field mat-field--full">
+                    <label class="mat-label" asp-for="Input.Code">
+                        <span data-show-if="#Input_Kind" data-show-value="js">Quelltext</span>
+                        <span data-show-if="#Input_Kind" data-show-value="ai">Anweisung</span>
+                    </label>
+                    <textarea asp-for="Input.Code" class="mat-textarea mat-mono script-code" spellcheck="false" autocapitalize="off" required rows="12" maxlength="100000"></textarea>
+                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">JavaScript kann Seiteninhalte lesen und verändern. Führe nur geprüften Code aus.</span>
+                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="ai">Maximal 2.000 Zeichen. Der Browser zeigt die Antwort als Text an.</span>
+                    <span class="mat-error"></span>
+                </div>
+            </div></div>
+        </div>
+        <div class="mat-tabpanel" id="rules" role="tabpanel" aria-labelledby="run-tab" hidden>
+            <div class="mat-card"><div class="mat-card__body mat-form__grid">
+                <div class="mat-field">
+                    <label class="mat-label" asp-for="Input.Path">Pfad beginnt mit</label>
+                    <input class="mat-input" asp-for="Input.Path" required maxlength="500" />
+                    <span class="mat-hint">Mit / gilt das Skript auf der gesamten Website.</span>
+                    <span class="mat-error"></span>
+                </div>
+                <div class="mat-field">
+                    <label class="mat-label" asp-for="Input.Trigger">Auslöser</label>
+                    <select class="mat-select" asp-for="Input.Trigger">
+                        <option value="manual">Manuell im Browser</option>
+                        <option value="load">Beim Laden der Seite</option>
+                    </select>
+                    <span class="mat-hint">Automatische Starts musst du im Browser zusätzlich freigeben.</span>
+                </div>
+                <div class="mat-field mat-field--full" data-show-if="#Input_Kind" data-show-value="ai">
+                    <label class="mat-check"><input asp-for="Input.AllowContext" /><span class="mat-check__text">Seiteninhalt für diese KI-Aktion freigeben</span></label>
+                    <span class="mat-hint">Bei automatischer Ausführung kann der Anbieter bei jedem Seitenaufruf personenbezogene Inhalte erhalten. Es können Kosten entstehen.</span>
+                </div>
+            </div></div>
+        </div>
+    </div>
+    <label class="mat-check"><input asp-for="Input.Enabled" /><span class="mat-check__text">Aktivieren und an verbundene Browser übertragen</span></label>
+    <div class="mat-btn-row">
+        <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("save")<span>Speichern</span></button>
+        <a class="mat-btn mat-btn--secondary" href="/">Zurück</a>
+        @if (Model.Input.Id > 0)
+        {
+            <span class="mat-btn-row__spacer"></span>
+            <button class="mat-btn mat-btn--danger" asp-page-handler="Delete" type="submit" formnovalidate data-confirm="Dieses Skript endgültig löschen?" data-confirm-ok="Löschen">@Ui.Icon("trash")<span>Löschen</span></button>
+        }
+    </div>
+</form>

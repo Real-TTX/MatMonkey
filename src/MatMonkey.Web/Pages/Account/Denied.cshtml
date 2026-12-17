@@ -1,0 +1,15 @@
+@page
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    Layout = "_Authentication";
+    ViewData["Title"] = "Zugriff verweigert";
+    ViewData["Intro"] = "Für diese Seite fehlt dir die Berechtigung.";
+    Response.StatusCode = 403;
+}
+<div class="mat-btn-row mat-btn-row--plain">
+    <a class="mat-btn mat-btn--primary" href="/">@Ui.Icon("back")<span>Zur Startseite</span></a>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <a class="mat-btn mat-btn--secondary" href="/Account/Login?local=1">Lokal anmelden</a>
+    }
+</div>

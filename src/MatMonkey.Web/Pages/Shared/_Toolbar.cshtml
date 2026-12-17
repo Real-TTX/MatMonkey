@@ -1,0 +1,61 @@
+@model Toolbar
+@{
+    var request = Context.Request;
+    var form = "list-" + Guid.NewGuid().ToString("N");
+    var options = new[] { ("filter", "sliders", "Filter", Model.Filters), ("sort", "sort", "Sortierung", Model.Sorts) };
+    var search = Model.Prefix + "q";
+}
+<form method="get" id="@form" hidden>
+    @foreach (var pair in request.Query.Where(p => !new[] { "q", "sort", "filter", "p", "handler" }.Any(k => p.Key == Model.Prefix + k)))
+    {
+        <input type="hidden" name="@pair.Key" value="@pair.Value" />
+    }
+</form>
+<div class="mat-toolbar" role="toolbar" aria-label="@Model.SearchPlaceholder">
+    <div class="mat-input-icon mat-toolbar__search">
+        @Ui.Icon("search")
+        <input type="search" class="mat-input" name="@search" value="@request.Query[search]" form="@form" maxlength="150" placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" enterkeyhint="search" />
+    </div>
+    <button class="mat-btn mat-btn--ghost mat-btn--icon" form="@form" type="submit" aria-label="Suchen">@Ui.Icon("arrow-right")</button>
+    <span class="mat-toolbar__spacer"></span>
+    <div class="mat-toolbar__end">
+        @foreach (var (key, icon, title, values) in options.Where(item => item.Item4.Count > 0))
+        {
+            var current = request.Query[Model.Prefix + key].ToString();
+            var active = values.ContainsKey(current) && current != values.Keys.First();
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn @(active ? "is-active" : "")" data-dialog-open="@form-@key" aria-haspopup="dialog">
+                @Ui.Icon(icon)<span>@title</span>@if (active) { <small>@values[current]</small> }
+            </button>
+        }
+    </div>
+</div>
+@foreach (var (key, icon, title, values) in options.Where(item => item.Item4.Count > 0))
+{
+    var field = Model.Prefix + key;
+    var selected = request.Query[field].ToString();
+    if (!values.ContainsKey(selected)) selected = values.Keys.First();
+    if (selected != values.Keys.First())
+    {
+        <div class="mat-chips"><span class="mat-chip">@values[selected]<a class="mat-chip__x" href="@Ui.WithQuery(request, field, null, Model.Prefix + "p")" aria-label="@title zurücksetzen">@Ui.Icon("x")</a></span></div>
+    }
+    <dialog class="mat-dialog mat-dialog--sm" id="@form-@key" aria-labelledby="@form-@key-title">
+        <div class="mat-dialog__form">
+            <div class="mat-dialog__head">@Ui.Icon(icon)<h2 id="@form-@key-title" class="mat-dialog__title">@title</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen">@Ui.Icon("x")</button>
+            </div>
+            <div class="mat-dialog__body mat-stack">
+                @foreach (var pair in values)
+                {
+                    <label class="mat-check">
+                        <input type="radio" name="@field" form="@form" checked="@(selected == pair.Key)" value="@pair.Key" />
+                        <span class="mat-check__text">@pair.Value</span>
+                    </label>
+                }
+            </div>
+            <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain">
+                <button type="submit" class="mat-btn mat-btn--primary" form="@form">@Ui.Icon("check")<span>Anwenden</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+            </div></div>
+        </div>
+    </dialog>
+}

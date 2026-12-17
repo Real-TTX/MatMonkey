@@ -1,0 +1,9 @@
+@model string
+<nav class="mat-tabs" aria-label="KI-Einstellungen">
+    <a class="mat-tab @(Model == "Index" ? "is-active" : "")" asp-page="/Ai/Index" aria-current="@(Model == "Index" ? "page" : null)">
+        @Ui.Icon("plug")<span>Profile</span>
+    </a>
+    <a class="mat-tab @(Model == "Settings" ? "is-active" : "")" asp-page="/Ai/Settings" aria-current="@(Model == "Settings" ? "page" : null)">
+        @Ui.Icon("message-square")<span>Grundanweisung</span>
+    </a>
+</nav>

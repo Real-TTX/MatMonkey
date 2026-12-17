@@ -1,0 +1,53 @@
+@page
+@model MatMonkey.Web.Pages.Ai.IndexModel
+@{
+    ViewData["Title"] = "KI-Profile";
+    ViewData["Icon"] = "sparkles";
+    ViewData["PageSub"] = "Das aktive Profil verarbeitet die Aufträge aller verbundenen Browser.";
+    var toolbar = new Toolbar("Name, Anbieter oder Modell", new() { [""] = "Alle Profile", ["active"] = "Aktiv", ["inactive"] = "Inaktiv" },
+        new() { ["name"] = "Name", ["provider"] = "Anbieter", ["new"] = "Neueste zuerst" });
+}
+<partial name="_Tabs" model="@("Index")" />
+<div class="mat-list">
+    <partial name="_Toolbar" model="toolbar" />
+    @if (Model.Profiles.Items.Count == 0)
+    {
+        <div class="mat-empty @(Model.Empty ? "mat-empty--first" : "")">
+            <span class="mat-empty__icon">@Ui.Icon("plug")</span>
+            @if (Model.Empty)
+            {
+                <div class="mat-empty__title">@(Model.Relay ? "MatAi ist verbunden" : "Erstes Profil anlegen")</div>
+                <p>@(Model.Relay ? "Das erste eigene Profil übernimmt automatisch alle neuen Aufträge." :
+                    "Wähle einen KI-Anbieter oder verbinde deinen eigenen Server. Das erste Profil wird automatisch aktiv.")</p>
+                <a class="mat-btn mat-btn--primary" asp-page="Edit">@Ui.Icon("plus")<span>Profil anlegen</span></a>
+            }
+            else
+            {
+                <div class="mat-empty__title">Keine Treffer</div>
+                <a class="mat-btn mat-btn--secondary" asp-page="Index">Filter zurücksetzen</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="mat-table-wrap">
+            <table class="mat-table">
+                <caption class="mat-sr-only">KI-Profile</caption>
+                <thead><tr><th scope="col">Profil</th><th scope="col">Anbieter</th><th scope="col">Modell</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                @foreach (var entry in Model.Profiles.Items)
+                {
+                    <tr>
+                        <td data-label="Profil" class="mat-table__primary"><a asp-page="Edit" asp-route-id="@entry.Id">@entry.Name</a></td>
+                        <td data-label="Anbieter">@entry.Provider</td>
+                        <td data-label="Modell" class="mat-mono">@entry.Model</td>
+                        <td data-label="Status"><span class="mat-pill @(entry.Active ? "mat-pill--ok" : "mat-pill--plain")">@(entry.Active ? "Aktiv" : "Inaktiv")</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pagination" model="new Pagination(Model.Profiles.Current, Model.Profiles.TotalPages)" />
+    }
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" asp-page="Edit">@Ui.Icon("plus")<span>Profil anlegen</span></a></div>
+</div>

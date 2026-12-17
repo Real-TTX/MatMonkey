@@ -1,0 +1,93 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Test server with PostgreSQL
+        run: dotnet test MatMonkey.slnx -c Release
+        env:
+          MATMONKEY_TEST_DATABASE: Host=localhost;Username=postgres;Password=local-ci-only;Database=postgres
+      - name: Test extension and manifests
+        run: |
+          node --test tests/extension/*.mjs
+          for script in extension/*.js; do node --check "$script"; done
+          for file in docker-compose*.yml; do docker compose -f "$file" config --quiet; done
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Version and build
+        id: package
+        run: |
+          channel=nightly
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then channel=release; fi
+          date=$(date -u +%Y%m%d)
+          version=$(dotnet msbuild src/MatMonkey.Web -getProperty:InformationalVersion \
+            -p:Channel="$channel" -p:BuildNumber="$GITHUB_RUN_NUMBER" -p:BuildDate="$date")
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          docker build --build-arg Channel="$channel" --build-arg BuildNumber="$GITHUB_RUN_NUMBER" \
+            --build-arg BuildDate="$date" --label "org.opencontainers.image.version=$version" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image:$version" .
+          container=$(docker create "$image:$version")
+          docker cp "$container:/app/wwwroot/MatMonkey.zip" MatMonkey.zip
+          docker rm "$container"
+          unzip -p MatMonkey.zip manifest.json | jq -e --arg v "$version" '.version_name == $v'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MatMonkey-${{ steps.package.outputs.version }}
+          path: |
+            MatMonkey.zip
+            docker-compose*.yml
+      - name: Publish image
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.package.outputs.image }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          case "$GITHUB_REF" in
+            refs/heads/main) alias=latest ;;
+            refs/heads/dev) alias=nightly ;;
+            *) exit 0 ;;
+          esac
+          docker tag "$IMAGE:$VERSION" "$IMAGE:$alias"
+          docker push "$IMAGE:$alias"

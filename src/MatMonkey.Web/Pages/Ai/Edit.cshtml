@@ -1,0 +1,120 @@
+@page
+@using MatMonkey.Web.Ai
+@model MatMonkey.Web.Pages.Ai.EditModel
+@{
+    var current = Model.Current;
+    var account = Model.Provider == "ChatGPT";
+    var keyed = string.Join(",", AiProfiles.Templates.Keys.Where(k => k != "ChatGPT"));
+    ViewData["Title"] = current?.Name ?? "KI-Profil anlegen";
+    ViewData["Icon"] = "plug";
+    ViewData["PageSub"] = "Die Zugangsdaten bleiben verschlüsselt auf dem Server.";
+}
+<form class="mat-form" method="post" asp-route-id="@current?.Id" id="ai-profile" novalidate>
+    @if (Model.Error != null)
+    {
+        <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<div class="mat-alert__body">@Model.Error</div></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Name">Profilname<span class="mat-req" aria-hidden="true">*</span></label>
+                <input class="mat-input" asp-for="Name" required maxlength="100" placeholder="z. B. Mistral für Zusammenfassungen" />
+                <span class="mat-error"></span>
+            </div>
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Provider">Anbieter</label>
+                <select class="mat-select" asp-for="Provider">
+                    @foreach (var (provider, template) in AiProfiles.Templates)
+                    {
+                        if (current == null || current.Provider == provider)
+                        {
+                            <option value="@provider" data-address="@template.Address" data-model="@template.Model">@provider</option>
+                        }
+                    }
+                </select>
+                <span class="mat-hint">Prüfe vor der Freigabe von Seiteninhalten, wo der Anbieter die Daten verarbeitet.</span>
+            </div>
+            <div class="mat-stack" data-show-if="#Provider" data-show-value="@keyed">
+                <div class="mat-field">
+                    <label class="mat-label" asp-for="Address">API-Adresse</label>
+                    <input class="mat-input mat-mono" asp-for="Address" type="url" readonly="@(Model.Provider != "Eigener Server")" maxlength="500" />
+                    <span class="mat-hint" data-show-if="#Provider" data-show-value="Eigener Server">Verwende HTTPS außerhalb eines vertrauenswürdigen lokalen Netzes.</span>
+                    <span class="mat-error"></span>
+                </div>
+                <div class="mat-field">
+                    <label class="mat-label" for="key">API-Schlüssel</label>
+                    <input class="mat-input" type="password" id="key" name="key" autocomplete="new-password" maxlength="4096" />
+                    <span class="mat-hint">@(Model.HasCredentials ? "Leer lassen, um den gespeicherten Schlüssel zu behalten." : "Bei einem eigenen Server ist die Eingabe optional.")</span>
+                </div>
+            </div>
+            <div data-show-if="#Provider" data-show-value="ChatGPT">
+                @if (current == null)
+                {
+                    <p class="mat-hint">Speichere das Profil. Danach kannst du die Anmeldung mit einem Gerätecode starten.</p>
+                }
+                else if (account)
+                {
+                    <div class="mat-stack">
+                        <p>@(Model.HasCredentials ? "Die Anmeldung ist gespeichert." : "Noch kein ChatGPT-Konto verbunden.") Alle Nutzer dieser Instanz verwenden das verbundene Konto, wenn das Profil aktiv ist.</p>
+                        <div class="mat-btn-row mat-btn-row--plain">
+                            <button type="button" class="mat-btn mat-btn--secondary" id="connect" data-url="@Url.Page("Edit", "Connect", new { id = current.Id })">
+                                @Ui.Icon("login")<span>Gerätecode anfordern</span>
+                            </button>
+                            @if (Model.HasCredentials)
+                            {
+                                <button type="submit" class="mat-btn mat-btn--danger" asp-page-handler="Disconnect" asp-route-id="@current.Id" formnovalidate
+                                        data-confirm="ChatGPT-Konto von @current.Name trennen?" data-confirm-danger>@Ui.Icon("logout")<span>Trennen</span></button>
+                            }
+                        </div>
+                        <div class="mat-alert mat-alert--info" id="device" hidden>
+                            @Ui.Icon("key")
+                            <div class="mat-alert__body">
+                                Öffne <a href="@ChatGptAccount.VerificationUrl" target="_blank" rel="noopener noreferrer">@ChatGptAccount.VerificationUrl</a>
+                                und bestätige den Code <strong id="device-code" class="mat-mono"></strong>.
+                                Gib ihn nur dort ein. Lass diese Seite geöffnet, bis die Anmeldung bestätigt ist.
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="mat-field">
+                <label class="mat-label" asp-for="ModelName">Modell<span class="mat-req" aria-hidden="true">*</span></label>
+                <input class="mat-input mat-mono" asp-for="ModelName" required maxlength="160" spellcheck="false" />
+                <span class="mat-error"></span>
+                <span class="mat-hint">Trage den Modellnamen ein oder lade die Liste des Anbieters.</span>
+            </div>
+            <div class="mat-field" id="model-picker" hidden>
+                <label class="mat-label" for="models">Verfügbare Modelle</label>
+                <select id="models" class="mat-select"></select>
+            </div>
+            <div>
+                <button class="mat-btn mat-btn--secondary" id="load-models" data-url="@Url.Page("Edit", "Models", new { id = current?.Id })" type="button">
+                    @Ui.Icon("refresh")<span>Modelle laden</span>
+                </button>
+            </div>
+            <div id="ai-status" role="status" aria-live="polite" hidden></div>
+            @if (current?.Active == true)
+            {
+                <p class="mat-hint">Dieses Profil ist aktiv. Öffne ein anderes Profil, um es zu aktivieren.</p>
+            }
+            else
+            {
+                <label class="mat-check"><input asp-for="Activate" /><span class="mat-check__text">Für alle Nutzer aktivieren</span></label>
+            }
+        </div>
+    </div>
+    <div class="mat-btn-row">
+        <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("save")<span>Speichern</span></button>
+        <a class="mat-btn mat-btn--secondary" asp-page="Index">@Ui.Icon("back")<span>Zurück</span></a>
+        @if (current != null)
+        {
+            <span class="mat-btn-row__spacer"></span>
+            <button type="submit" class="mat-btn mat-btn--danger mat-btn--end" asp-page-handler="Delete" asp-route-id="@current.Id"
+                    formnovalidate data-confirm="Profil „@current.Name“ und die Zugangsdaten löschen? @(current.Active ? "Das nächste Profil oder das eingerichtete Relay übernimmt neue Aufträge." : "")"
+                    data-confirm-ok="Löschen" data-confirm-danger>@Ui.Icon("trash")<span>Löschen</span></button>
+        }
+    </div>
+</form>
+@section Scripts {
+    <script src="~/ai.js" asp-append-version="true" defer></script>
+}

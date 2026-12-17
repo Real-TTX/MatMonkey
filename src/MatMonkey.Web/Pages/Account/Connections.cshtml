@@ -1,0 +1,53 @@
+@page
+@model MatMonkey.Web.Pages.Account.ConnectionsModel
+@{
+    ViewData["Title"] = "Verbindungen";
+    ViewData["Icon"] = "plug";
+}
+<div data-tabs>
+    <div class="mat-tabs" role="tablist" aria-label="Verbindungen">
+        <button type="button" class="mat-tab" role="tab" id="tab-platform" aria-controls="panel-platform"
+                aria-selected="@(!Model.MailTab ? "true" : "false")" tabindex="@(Model.MailTab ? -1 : 0)">
+            @Ui.Icon("plug")<span>Mattiverse</span>
+        </button>
+        <button type="button" class="mat-tab" role="tab" id="tab-mail" aria-controls="panel-mail"
+                aria-selected="@(Model.MailTab ? "true" : "false")" tabindex="@(Model.MailTab ? 0 : -1)">
+            @Ui.Icon("mail")<span>MatSMTP</span>
+        </button>
+    </div>
+    <div class="mat-tabpanel" role="tabpanel" id="panel-platform" aria-labelledby="tab-platform" hidden="@Model.MailTab">
+        <mat-connections />
+    </div>
+    <div class="mat-tabpanel" role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden="@(!Model.MailTab)">
+        <section class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">E-Mail-Versand</h2></div>
+            <div class="mat-card__body mat-stack">
+                @if (Model.Server is null)
+                {
+                    <p>Verbinde MatSMTP in Mattiverse oder hinterlege <code>MATSMTP_HOST</code> und <code>MATSMTP_FROM</code> auf dem Server. Starte MatMonkey danach neu.</p>
+                }
+                else
+                {
+                    <dl class="mat-kv">
+                        <dt>Mailserver</dt><dd>@Model.Server</dd>
+                        <dt>Port</dt><dd>@Model.Port</dd>
+                        <dt>Verschlüsselung</dt><dd>@Model.Encryption</dd>
+                        <dt>Absender</dt><dd>@(Model.From ?? "Nicht eingerichtet")</dd>
+                    </dl>
+                    <form class="mat-form" method="post" novalidate>
+                        <partial name="_Validation" model="Model.Error" />
+                        <div class="mat-field">
+                            <label class="mat-label" for="Recipient">Empfänger<span class="mat-req" aria-hidden="true">*</span></label>
+                            <input class="mat-input" id="Recipient" name="Recipient" value="@Model.Recipient" type="email"
+                                   autocomplete="email" inputmode="email" required maxlength="254" />
+                            <span class="mat-error"></span>
+                        </div>
+                        <div class="mat-btn-row">
+                            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("mail")<span>Testnachricht senden</span></button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,43 @@
+name: matmonkey
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matmonkey:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8097:8080"
+    volumes:
+      - data:/data
+      - socket:/var/run/postgresql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    user: postgres
+    restart: unless-stopped
+    network_mode: none
+    volumes:
+      - database:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+          initdb -D /var/lib/postgresql/data --auth-local=trust --auth-host=reject
+          echo 'CREATE ROLE matmonkey LOGIN' | postgres --single postgres
+          echo 'CREATE DATABASE matmonkey OWNER matmonkey' | postgres --single postgres
+        fi
+        exec postgres -c listen_addresses=
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "matmonkey", "-d", "matmonkey"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  data:
+  database:
+  socket:

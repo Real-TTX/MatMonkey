@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "138",
+  "name": "MatMonkey",
+  "description": "Eigene Skripte und KI-Aktionen gezielt für die aktuelle Website ausführen.",
+  "version": "0.1.0",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "MatMonkey",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "scripting", "storage", "userScripts", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

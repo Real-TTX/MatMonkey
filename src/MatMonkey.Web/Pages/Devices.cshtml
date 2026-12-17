@@ -1,0 +1,71 @@
+@page
+@model DevicesModel
+@{
+    ViewData["Title"] = "Browser";
+    ViewData["Icon"] = "monitor";
+    var result = Model.DevicesPage;
+    var toolbar = new Toolbar("Browser suchen", new() { [""] = "Alle Browser", ["active"] = "Verbunden", ["expired"] = "Abgelaufen" },
+        new() { [""] = "Zuletzt verwendet", ["name"] = "Name" });
+}
+<div class="mat-stack">
+    @if (Model.PairingCode != null)
+    {
+        <section class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("key")<h2 class="mat-card__title">Browser verbinden</h2></div>
+            <div class="mat-card__body mat-stack">
+                <p>Trage die Serveradresse <strong>@Request.Scheme://@Request.Host</strong> und den Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten.</p>
+                <div class="mat-row"><code id="pairing-code">@Model.PairingCode</code>
+                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#pairing-code">@Ui.Icon("copy")<span>Kopieren</span></button>
+                </div>
+                <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/Devices">@Ui.Icon("refresh")<span>Verbindung prüfen</span></a></div>
+            </div>
+        </section>
+    }
+    <div class="mat-list">
+        <partial name="_Toolbar" model="toolbar" />
+        @if (result.Items.Count == 0)
+        {
+            <div class="mat-empty mat-empty--framed"><span class="mat-empty__icon">@Ui.Icon("plug")</span>
+                <h2 class="mat-empty__title">Keine Browser gefunden</h2>
+                <p>Installiere die Erweiterung und fordere einen Einmalcode an.</p>
+            </div>
+        }
+        else
+        {
+            <div class="mat-table-wrap"><table class="mat-table">
+                <thead><tr><th>Browser</th><th>Letzter Zugriff</th><th>Gültig bis</th><th>Zugang</th></tr></thead>
+                <tbody>
+                    @foreach (var device in result.Items)
+                    {
+                        <tr>
+                            <td data-label="Browser">@device.Name</td>
+                            <td data-label="Letzter Zugriff"><time datetime="@device.Seen.ToString("O")">@device.Seen.ToString("dd.MM.yyyy HH:mm") UTC</time></td>
+                            <td data-label="Gültig bis"><time datetime="@device.Expires.ToString("O")">@device.Expires.ToString("dd.MM.yyyy HH:mm") UTC</time></td>
+                            <td data-label="Zugang">
+                                <form method="post" asp-page-handler="Revoke">
+                                    <input type="hidden" name="id" value="@device.Id" />
+                                    <button class="mat-btn mat-btn--ghost mat-btn--sm" type="submit" data-confirm="Diesen Browser trennen? Für die nächste Verbindung brauchst du einen neuen Code." data-confirm-ok="Trennen">@Ui.Icon("x-circle")<span>Trennen</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table></div>
+            <partial name="_Pagination" model="new Pagination(result.Current, result.TotalPages)" />
+        }
+        <form class="mat-actions device-actions" method="post" asp-page-handler="Pair">
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span><span class="long-label">Browser </span>verbinden</span></button>
+            @if (Model.Packaged)
+            {
+                <a class="mat-btn mat-btn--secondary" href="/MatMonkey.zip" download>@Ui.Icon("download")<span>Erweiterung<span class="long-label"> laden</span></span></a>
+            }
+        </form>
+    </div>
+    <section class="mat-card">
+        <div class="mat-card__head">@Ui.Icon("help-circle")<h2 class="mat-card__title">Erweiterung installieren</h2></div>
+        <div class="mat-card__body mat-stack">
+            <p>Entpacke die Erweiterung oder verwende den Ordner <code>extension</code> aus dem Projekt. Öffne <code>chrome://extensions</code> oder <code>edge://extensions</code> und aktiviere den Entwicklermodus.</p>
+            <p>Wähle „Entpackte Erweiterung laden“ und öffne den Ordner. Erlaube in den Details von MatMonkey die Ausführung von Nutzerskripten. Öffne anschließend MatMonkey in der Browserleiste.</p>
+        </div>
+    </section>
+</div>

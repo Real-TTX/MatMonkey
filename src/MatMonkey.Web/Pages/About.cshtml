@@ -1,0 +1,28 @@
+@page
+@{
+    ViewData["Title"] = "Über MatMonkey";
+    ViewData["Icon"] = "info";
+}
+<div class="mat-stack">
+    <section class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <img src="/logo.svg" width="92" height="92" alt="" />
+            <h2>MatMonkey</h2>
+            <p>Version @AppVersion.Current · MatUi 0.12.0 · ASP.NET Core @Environment.Version.Major</p>
+            <p>Verwalte deine Skripte und führe sie auf ausgewählten Websites mit der Browsererweiterung aus.</p>
+            <div class="mat-actions">
+                <a class="mat-btn mat-btn--primary" href="/Devices">@Ui.Icon("plug")<span>Browser verbinden</span></a>
+                <a class="mat-btn mat-btn--secondary" href="https://github.com/Real-TTX/MatMonkey">@Ui.Icon("git")<span>GitHub</span></a>
+            </div>
+        </div>
+    </section>
+    <section class="mat-card">
+        <div class="mat-card__head">@Ui.Icon("shield")<h2 class="mat-card__title">Daten und KI</h2></div>
+        <div class="mat-card__body mat-stack">
+            <p>Deine Skripte werden auf diesem Server gespeichert. Nur aktive Skripte werden an deine verbundenen Browser übertragen. Prüfe jede Vorlage vor der Freigabe.</p>
+            <p>Eine KI-Anfrage sendet deine Anweisung an den eingestellten Anbieter. Seitentext und Auswahl werden nur mit deiner Freigabe übertragen. Auch eine selbst eingegebene Anweisung kann persönliche Daten enthalten.</p>
+            <p>Je nach Anbieter können Daten außerhalb der EU verarbeitet werden, etwa in den USA oder China. Prüfe vor dem Einsatz die Anbieterwahl und die Datenschutzhinweise des Betreibers. Für sensible Inhalte bietet sich ein eigener Server an.</p>
+            <p>Der KI-Verlauf enthält Ergebnisse und Verbrauch. Das Rückgängigmachen entfernt unveränderte Entwürfe. Eine bereits übertragene Anfrage lässt sich nicht zurückholen.</p>
+        </div>
+    </section>
+</div>

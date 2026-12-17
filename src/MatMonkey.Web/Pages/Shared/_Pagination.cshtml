@@ -1,0 +1,24 @@
+@model Pagination
+@{
+    string UrlFor(int page) => Ui.WithQuery(Context.Request, Model.Prefix + "p", page.ToString());
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="mat-pager" aria-label="Seitenauswahl">
+        <span class="mat-pager__info">Seite @Model.Current von @Model.TotalPages</span>
+        <div class="mat-pager__pages">
+            @if (Model.Current > 1)
+            {
+                <a class="mat-pager__btn" href="@UrlFor(Model.Current - 1)" aria-label="Zurück" rel="prev">@Ui.Icon("chevron-left")</a>
+            }
+            @for (int i = Math.Max(1, Model.Current - 2); i <= Math.Min(Model.Current + 2, Model.TotalPages); i++)
+            {
+                <a class="mat-pager__btn @(i == Model.Current ? "is-current" : "")" href="@UrlFor(i)" aria-current="@(i == Model.Current ? "page" : null)">@i</a>
+            }
+            @if (Model.Current < Model.TotalPages)
+            {
+                <a class="mat-pager__btn" href="@UrlFor(Model.Current + 1)" aria-label="Weiter" rel="next">@Ui.Icon("chevron-right")</a>
+            }
+        </div>
+    </nav>
+}

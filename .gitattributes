@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+**/matui/** -text
+**/MatPlatform/** linguist-vendored
+**/matui/** linguist-vendored

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de" data-app="matmonkey" data-density="compact">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MatMonkey</title>
+  <script src="matui/matui.boot.js"></script>
+  <link rel="stylesheet" href="matui/matui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" width="36" height="36" alt="">
+    <div class="brand">
+      <h1>MatMonkey</h1>
+      <div id="origin" class="mat-hint">Browser verbinden</div>
+    </div>
+    <button id="sync" class="mat-btn mat-btn--ghost mat-btn--icon" title="Synchronisieren" aria-label="Synchronisieren" hidden>
+      <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-refresh"></use></svg>
+    </button>
+  </header>
+  <main>
+    <div id="status" role="status" class="mat-alert mat-alert--info">Verbindung wird geprüft …</div>
+    <form id="pair" class="mat-stack" hidden>
+      <div class="mat-field">
+        <label class="mat-label" for="server">MatMonkey-Server</label>
+        <input id="server" class="mat-input" type="url" autocomplete="url" required value="http://localhost:8097">
+        <span class="mat-hint">HTTPS oder lokaler Server, ohne Pfad</span>
+      </div>
+      <div class="mat-field">
+        <label class="mat-label" for="name">Name dieses Geräts</label>
+        <input id="name" class="mat-input" required maxlength="60" value="Mein Browser">
+      </div>
+      <div class="mat-field">
+        <label class="mat-label" for="code">Kopplungscode</label>
+        <input id="code" class="mat-input" required type="password" maxlength="256" autocomplete="one-time-code" spellcheck="false">
+        <span class="mat-hint">Den Code bekommst du auf dem Server unter <a id="devices" target="_blank" rel="noopener noreferrer">Browser</a>.</span>
+      </div>
+      <div class="mat-btn-row mat-btn-row--plain">
+        <button class="mat-btn mat-btn--primary" type="submit"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-link"></use></svg>Verbinden</button>
+      </div>
+    </form>
+
+    <div id="connected" data-tabs hidden>
+      <div class="mat-tabs mat-tabs--fill" role="tablist" aria-label="Bereiche">
+        <button class="mat-tab" role="tab" id="site-tab" aria-controls="site" aria-selected="true">Skripte</button>
+        <button class="mat-tab" role="tab" id="ai-tab" aria-controls="ai" tabindex="-1" aria-selected="false">KI</button>
+        <button class="mat-tab" role="tab" id="device-tab" aria-controls="device" tabindex="-1" aria-selected="false">Gerät</button>
+      </div>
+      <section id="site" class="mat-tabpanel mat-stack" role="tabpanel" aria-labelledby="site-tab">
+        <p id="permission" class="mat-alert mat-alert--warning" hidden>Aktiviere in den Erweiterungsdetails „Nutzerscripts zulassen“, um JavaScript auszuführen.</p>
+        <div id="catalog" class="mat-stack">
+          <div class="mat-toolbar" role="group" aria-label="Skriptliste" id="tools">
+            <input id="search" class="mat-input mat-input--sm" type="search" placeholder="Suchen" aria-label="Suchen">
+            <select id="filter" class="mat-select mat-select--sm" aria-label="Nach Typ filtern">
+              <option value="">Alle</option><option value="js">JavaScript</option><option value="ai">KI</option>
+            </select>
+            <select id="sort" class="mat-select mat-select--sm" aria-label="Sortieren">
+              <option value="1">A – Z</option><option value="-1">Z – A</option>
+            </select>
+          </div>
+          <ul class="mat-itemlist" id="scripts"></ul>
+          <div id="empty" class="mat-muted"></div>
+          <div class="mat-btn-row mat-btn-row--plain">
+            <a id="new" class="mat-btn mat-btn--primary" target="_blank" rel="noopener noreferrer"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-plus"></use></svg>Neues Skript</a>
+            <a id="manage" class="mat-btn mat-btn--secondary" target="_blank" rel="noopener noreferrer">Verwalten</a>
+          </div>
+          <div id="results" class="mat-stack mat-stack--sm" aria-live="polite"></div>
+        </div>
+        <article class="mat-stack" id="review" hidden>
+          <h2 id="title"></h2>
+          <div class="mat-field">
+            <span class="mat-label" id="source-label"></span>
+            <pre id="source"></pre>
+            <a id="edit" target="_blank" rel="noopener noreferrer">Auf dem Server bearbeiten</a>
+          </div>
+          <div id="automatic" class="mat-stack mat-stack--sm" hidden>
+            <p class="mat-hint" id="scope"></p>
+            <label id="allow-auto" class="mat-check" hidden>
+              <input id="share-auto" type="checkbox">
+              <span class="mat-check__text">Seitentext bei jedem Laden an die KI senden
+                <span class="mat-hint">Auch personenbezogene Daten können enthalten sein.</span>
+              </span>
+            </label>
+            <button id="approve" class="mat-btn mat-btn--secondary">Beim Laden starten</button>
+            <button id="stop" class="mat-btn mat-btn--danger" hidden>Automatik beenden</button>
+          </div>
+          <div id="script-ai" hidden></div>
+          <div class="mat-btn-row mat-btn-row--plain">
+            <button id="execute" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-play"></use></svg>Jetzt starten</button>
+            <button id="back" class="mat-btn mat-btn--secondary">Zurück</button>
+          </div>
+        </article>
+      </section>
+
+      <section id="ai" class="mat-tabpanel mat-stack" role="tabpanel" aria-labelledby="ai-tab" hidden>
+        <p id="unsupported" class="mat-muted">Öffne eine andere Website, um KI-Aktionen auszuführen.</p>
+        <form id="ask" class="mat-stack">
+          <div class="mat-field">
+            <label class="mat-label" for="action">Aktion</label>
+            <select id="action" class="mat-select">
+              <option value="text">Frage beantworten</option>
+              <option value="script">Skript entwerfen</option>
+            </select>
+            <span id="draft-info" class="mat-hint" hidden>Elemente ausblenden oder hervorheben. Der Entwurf bleibt bis zur Prüfung deaktiviert.</span>
+          </div>
+          <div class="mat-field">
+            <label class="mat-label" for="instruction">Anweisung</label>
+            <textarea id="instruction" class="mat-textarea" placeholder="Fasse den markierten Abschnitt zusammen." maxlength="2000" rows="3" required></textarea>
+          </div>
+          <div id="custom-ai"></div>
+          <div class="mat-btn-row mat-btn-row--plain">
+            <button class="mat-btn mat-btn--primary" type="submit"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-sparkles"></use></svg>Starten</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="device" class="mat-tabpanel mat-stack" role="tabpanel" aria-labelledby="device-tab" hidden>
+        <div class="mat-stack mat-stack--sm">
+          <h2 id="device-name"></h2>
+          <a id="device-server" target="_blank" rel="noopener noreferrer"></a>
+          <span id="sync-time" class="mat-hint"></span>
+        </div>
+        <details id="grants">
+          <summary>Automatische Skripte</summary>
+          <div id="approved" class="mat-stack mat-stack--sm"></div>
+        </details>
+        <div class="mat-btn-row">
+          <a id="about" class="mat-btn mat-btn--ghost" target="_blank" rel="noopener noreferrer"></a>
+          <span class="mat-btn-row__spacer"></span>
+          <button id="disconnect" class="mat-btn mat-btn--danger">Trennen</button>
+        </div>
+      </section>
+      <section id="output" class="mat-stack mat-stack--sm" tabindex="-1" hidden>
+        <h3 id="output-title"></h3>
+        <pre id="answer"></pre>
+        <a id="draft" target="_blank" rel="noopener noreferrer" hidden>Entwurf prüfen</a>
+      </section>
+    </div>
+  </main>
+  <template id="ai-controls">
+    <div class="mat-stack mat-stack--sm">
+      <p class="mat-hint">Der Server erhält die Website-Adresse ohne Pfad. Die KI erhält deine Anweisung und nur bei Freigabe den unten gezeigten Text.</p>
+      <label class="mat-check">
+        <input type="checkbox" class="consent">
+        <span class="mat-check__text">Auswahl oder Seitentext freigeben
+          <span class="mat-hint">Vor dem Senden auf persönliche Daten prüfen.</span>
+        </span>
+      </label>
+      <label class="mat-field" hidden>
+        <span class="mat-label">Freigegebener Text</span>
+        <textarea class="mat-textarea context" maxlength="12000" rows="4" spellcheck="false"></textarea>
+      </label>
+      <button type="button" class="mat-btn mat-btn--secondary preview">Vollständige Anweisung anzeigen</button>
+    </div>
+  </template>
+  <template id="row">
+    <li class="mat-item">
+      <button class="mat-item__main">
+        <span class="mat-item__tile mat-item__tile--accent"><svg class="mat-icon" aria-hidden="true"><use></use></svg></span>
+        <span class="mat-item__body"><span class="mat-item__title"></span><span class="mat-item__text"></span></span>
+        <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-chevron-right"></use></svg>
+      </button>
+    </li>
+  </template>
+  <script src="matui/matui.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

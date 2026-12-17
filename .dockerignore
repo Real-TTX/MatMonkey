@@ -1,0 +1,15 @@
+**
+!Directory.Build.props
+!src/
+!src/MatMonkey.Web/
+!src/MatMonkey.Web/**
+!extension/
+!extension/**
+**/bin/
+**/obj/
+**/node_modules/
+**/App_Data/
+**/*.local.json
+**/*.user
+**/*.pfx
+**/.env*

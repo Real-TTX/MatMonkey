@@ -1,0 +1,14 @@
+@model string
+@if (!string.IsNullOrEmpty(Model))
+{
+    <div class="mat-alert mat-alert--danger" role="alert">
+        @Ui.Icon("alert")<div class="mat-alert__body">@Model</div>
+    </div>
+}
+<div class="mat-alert mat-alert--danger" data-validation-summary role="alert" hidden>
+    @Ui.Icon("alert")
+    <div class="mat-alert__body">
+        <strong>Bitte prüfe deine Eingaben.</strong>
+        <ul class="mat-alert__list"></ul>
+    </div>
+</div>

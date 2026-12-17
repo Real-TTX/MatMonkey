@@ -1,0 +1,78 @@
+@page
+@model MatMonkey.Web.Pages.Ai.RunsModel
+@{
+    ViewData["Title"] = "KI-Verlauf";
+    ViewData["PageSub"] = "Öffne einen Auftrag für das Ergebnis und die einzelnen Schritte.";
+    ViewData["Icon"] = "activity";
+    var toolbar = new Toolbar("Profil, Modell oder Status",
+        new() { [""] = "Alle Aufträge", ["text"] = "Text", ["script"] = "Skript", ["Fertig"] = "Fertig", ["Fehler"] = "Fehler",
+            ["Läuft"] = "Läuft", ["Abgebrochen"] = "Abgebrochen", ["Hängt"] = "Hängt", ["Grenze erreicht"] = "Grenze erreicht", ["Rückgängig"] = "Rückgängig" },
+        new() { ["new"] = "Neueste zuerst", ["old"] = "Älteste zuerst", ["tokens"] = "Meiste Tokens" });
+}
+@if (TempData["UndoError"] is string error)
+{
+    <div role="alert" class="mat-alert mat-alert--danger">@Ui.Icon("alert")<div class="mat-alert__body">@error</div></div>
+}
+<div class="mat-list">
+    <partial name="_Toolbar" model="toolbar" />
+    @if (Model.Items.Count == 0)
+    {
+        <div class="mat-empty @(Model.Filtered ? "" : "mat-empty--first")">
+            <span class="mat-empty__icon">@Ui.Icon("activity")</span>
+            @if (Model.Filtered)
+            {
+                <div class="mat-empty__title">Keine Treffer</div>
+                <a class="mat-btn mat-btn--secondary" asp-page="Runs">Filter zurücksetzen</a>
+            }
+            else
+            {
+                <div class="mat-empty__title">Noch keine Aufträge</div>
+                <p>Starte eine KI-Aktion in der Browser-Erweiterung. Hier siehst du anschließend das Ergebnis.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="mat-table-wrap">
+            <table class="mat-table">
+                <caption class="mat-sr-only">Deine KI-Aufträge</caption>
+                <thead><tr><th scope="col">Auftrag</th><th scope="col">Profil</th><th scope="col">Status</th><th scope="col">Tokens</th><th scope="col">Start</th></tr></thead>
+                <tbody>
+                @foreach (var entry in Model.Items)
+                {
+                    var tone = entry.Status switch { "Fertig" => "ok", "Fehler" => "error", "Hängt" or "Grenze erreicht" => "warn", _ => "plain" };
+                    <tr>
+                        <td data-label="Auftrag">
+                            <details>
+                                <summary>@(entry.Action == "script" ? "Skript" : "Text") #@entry.Id</summary>
+                                <div class="mat-stack">
+                                    @if (entry.Result != null)
+                                    {
+                                        <textarea class="mat-textarea" rows="5" aria-label="Ergebnis" readonly>@entry.Result</textarea>
+                                    }
+                                    <ol>
+                                        @foreach (var step in entry.Steps) { <li>@step</li> }
+                                    </ol>
+                                    @if (entry.CanUndo)
+                                    {
+                                        <form method="post" asp-page-handler="Undo" asp-route-id="@entry.Id">
+                                            <button type="submit" class="mat-btn mat-btn--secondary" data-confirm="Entwurf aus Auftrag @entry.Id entfernen?" data-confirm-danger data-confirm-ok="Entfernen">
+                                                @Ui.Icon("restore")<span>Rückgängig</span>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </details>
+                        </td>
+                        <td data-label="Profil">@entry.Profile <span class="mat-hint">@entry.Model</span></td>
+                        <td data-label="Status"><span class="mat-pill mat-pill--@tone">@entry.Status</span></td>
+                        <td data-label="Tokens" class="mat-mono">@entry.Tokens</td>
+                        <td data-label="Start" class="mat-mono"><time datetime="@entry.Created.ToString("O")">@entry.Created.ToString("dd.MM.yyyy HH:mm") UTC</time></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pagination" model="new Pagination(Model.Current, Model.Pages)" />
+    }
+</div>

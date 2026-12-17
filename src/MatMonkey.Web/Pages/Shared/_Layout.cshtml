@@ -1,0 +1,92 @@
+@{
+    var title = ViewData["Title"] as string ?? "MatMonkey";
+    var icon = ViewData["Icon"] as string ?? "code";
+    var admin = User.IsInRole("Admin");
+    var name = User.Identity?.Name ?? "Konto";
+    var path = Context.Request.Path;
+    void Item(string url, string iconName, string label, bool active)
+    {
+        <li><a href="@url" class="mat-nav__item @(active ? "is-active" : "")" aria-current="@(active ? "page" : null)">@Ui.Icon(iconName)<span>@label</span></a></li>
+    }
+}
+<!doctype html>
+<html lang="de" data-app="matmonkey" data-dlg-confirm="Bitte bestätigen" data-dlg-cancel="Abbrechen" data-dlg-notice="Hinweis" data-dlg-close="Schließen" data-copied="Kopiert">
+<partial name="_Head" />
+<body>
+    <a class="mat-skip" href="#main">Zum Inhalt</a>
+    @Ui.Sprite
+    <div class="mat-app">
+        <aside class="mat-nav" id="mat-nav">
+            <div class="mat-nav__brand">
+                <a href="/"><img src="/logo.svg" width="40" height="40" alt="" /><span class="mat-nav__name">MatMonkey</span></a>
+                <button class="mat-btn mat-btn--ghost mat-btn--icon mat-nav__close" data-nav-close aria-label="Menü schließen">@Ui.Icon("x")</button>
+            </div>
+            <nav class="mat-nav__scroll" aria-label="Hauptmenü">
+                <ul class="mat-nav__list">
+                    <li class="mat-nav__group">Bibliothek</li>
+                    @{ Item("/", "code", "Meine Skripte", path == "/" || path.StartsWithSegments("/Scripts")); }
+                    @{ Item("/Store", "store", "Skript-Store", path.StartsWithSegments("/Store")); }
+                    @{ Item("/Devices", "monitor", "Browser", path.StartsWithSegments("/Devices")); }
+                    <li class="mat-nav__group">KI</li>
+                    @{ Item("/Ai/Runs", "activity", "Verlauf", path.StartsWithSegments("/Ai/Runs")); }
+                    @if (admin)
+                    {
+                        Item("/Ai", "sparkles", "KI-Profile", path == "/Ai" || path == "/Ai/" || path.StartsWithSegments("/Ai/Edit") || path.StartsWithSegments("/Ai/Settings"));
+
+                        <li class="mat-nav__group">Verwaltung</li>
+                        Item("/Account/Connections", "plug", "Verbindungen", path.StartsWithSegments("/Account/Connections"));
+                    }
+                </ul>
+            </nav>
+            <div class="mat-nav__foot">
+                <div class="mat-nav__account">
+                    <button class="mat-user" data-menu-toggle="account-menu" aria-haspopup="menu" aria-expanded="false">
+                        <span class="mat-avatar" aria-hidden="true">@name[..1].ToUpperInvariant()</span>
+                        <span class="mat-user__text">
+                            <span class="mat-user__name">@name</span>
+                            <span class="mat-user__role">@(admin ? "Administrator" : "Mitglied")</span>
+                        </span>@Ui.Icon("chevron-up")
+                    </button>
+                    <button class="mat-theme" data-theme-toggle data-theme-state="system" aria-label="Farbschema wechseln">
+                        @foreach (var (theme, symbol) in new[] { ("system","monitor"), ("light","sun"), ("dark","moon") })
+                        {
+                            <svg class="mat-icon" data-theme-icon="@theme" aria-hidden="true"><use href="#mat-i-@symbol"></use></svg>
+                        }
+                    </button>
+                </div>
+                <div class="mat-nav__version"><a href="/About">@AppVersion.Current</a></div>
+            </div>
+        </aside>
+        <div class="mat-main">
+            <header class="mat-topbar">
+                <button class="mat-burger" data-nav-toggle aria-label="Menü öffnen" aria-controls="mat-nav" aria-expanded="false">@Ui.Icon("menu")</button>
+                <nav class="mat-crumbs" aria-label="Pfad"><ol><li><a href="/">MatMonkey</a></li><li aria-current="page">@title</li></ol></nav>
+                <div class="mat-topbar__actions">
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon" href="/Devices" aria-label="Browser verbinden" data-tip="Browser verbinden">@Ui.Icon("plug")</a>
+                    <a class="mat-btn mat-btn--primary mat-btn--icon" href="/Scripts/Edit" aria-label="Neues Skript" data-tip="Neues Skript">@Ui.Icon("plus")</a>
+                </div>
+            </header>
+            <main class="mat-page" id="main">
+                <div class="mat-page__head">
+                    <div class="mat-page__title">
+                        <h1>@Ui.Icon(icon) @title</h1>
+                        @if (ViewData["PageSub"] is string sub) { <p class="mat-page__sub">@sub</p> }
+                    </div>
+                </div>
+                <div class="mat-alert mat-alert--warning" id="network" role="status" hidden>Verbindung unterbrochen. Änderungen sind erst wieder online möglich.</div>
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <div class="mat-menu" id="account-menu" role="menu" aria-label="Konto" hidden>
+        <a class="mat-menu__item" href="/About" role="menuitem">@Ui.Icon("info")<span>Über MatMonkey</span></a>
+        <form method="post" asp-page="/Account/Logout">
+            <button type="submit" class="mat-menu__item mat-menu__item--danger" role="menuitem">@Ui.Icon("logout")<span>Abmelden</span></button>
+        </form>
+    </div>
+    @if (TempData["Flash"] is string flash) { <div data-toast="@flash" data-tone="success" hidden></div> }
+    <script src="/matui/matui.js" asp-append-version="true"></script>
+    <script src="/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

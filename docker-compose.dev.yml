@@ -1,0 +1,78 @@
+name: matmonkey-dev
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matmonkey:nightly
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8097:8080"
+    volumes:
+      - data:/data
+      - socket:/var/run/postgresql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    user: postgres
+    restart: unless-stopped
+    network_mode: none
+    volumes:
+      - database:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+          initdb -D /var/lib/postgresql/data --auth-local=trust --auth-host=reject
+          echo 'CREATE ROLE matmonkey LOGIN' | postgres --single postgres
+          echo 'CREATE DATABASE matmonkey OWNER matmonkey' | postgres --single postgres
+        fi
+        exec postgres -c listen_addresses=
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "matmonkey", "-d", "matmonkey"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  pgadmin:
+    image: dpage/pgadmin4:9.17
+    ports:
+      - "127.0.0.1:8098:8080"
+    volumes:
+      - socket:/var/run/postgresql:ro
+      - admin:/var/lib/pgadmin
+    configs:
+      - source: settings
+        target: /pgadmin4/config_local.py
+      - source: servers
+        target: /servers.json
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        /venv/bin/python3 setup.py setup-db
+        /venv/bin/python3 setup.py load-servers /servers.json --replace
+        exec /venv/bin/gunicorn --bind 0.0.0.0:8080 -w 1 --threads 10 -c gunicorn_config.py run_pgadmin:app
+    depends_on:
+      db:
+        condition: service_healthy
+
+configs:
+  settings:
+    content: |
+      SERVER_MODE = False
+      MASTER_PASSWORD_REQUIRED = False
+      ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+      DATA_DIR = '/var/lib/pgadmin'
+  servers:
+    content: |
+      {"Servers":{"1":{"Name":"MatMonkey","Group":"Servers","Host":"/var/run/postgresql","Port":5432,"MaintenanceDB":"matmonkey","Username":"matmonkey","SSLMode":"prefer"}}}
+
+volumes:
+  data:
+  database:
+  socket:
+  admin:

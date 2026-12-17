@@ -1,0 +1,21 @@
+@page
+@model MatMonkey.Web.Pages.Account.SetupModel
+@{
+    Layout = "_Authentication";
+    ViewData["Title"] = "MatMonkey einrichten";
+    ViewData["Intro"] = "Lege das lokale Administratorkonto für diesen Server an.";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_Validation" model="Model.Error" />
+    <div class="mat-field">
+        <label class="mat-label" for="Code">Einrichtungscode<span class="mat-req" aria-hidden="true">*</span></label>
+        <input class="mat-input" type="password" id="Code" name="Code" required autocomplete="one-time-code"
+               maxlength="64" aria-describedby="code-hint" />
+        <span class="mat-hint" id="code-hint">Den Code findest du im Startprotokoll des Webservers unter „MatMonkey setup code“.</span>
+        <span class="mat-error"></span>
+    </div>
+    <partial name="_Credentials" model="(Model.Name, true)" />
+    <div class="mat-btn-row mat-btn-row--plain">
+        <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("check")<span>MatMonkey einrichten</span></button>
+    </div>
+</form>
