@@ -27,6 +27,7 @@
                     @{ Item("/", "code", "Meine Skripte", path == "/" || path.StartsWithSegments("/Scripts")); }
                     @{ Item("/Store", "store", "Skript-Store", path.StartsWithSegments("/Store")); }
                     @{ Item("/Devices", "monitor", "Browser", path.StartsWithSegments("/Devices")); }
+                    @{ Item("/Install", "download", "Erweiterung installieren", path.StartsWithSegments("/Install")); }
                     <li class="mat-nav__group">KI</li>
                     @{ Item("/Ai/Runs", "activity", "Verlauf", path.StartsWithSegments("/Ai/Runs")); }
                     @if (admin)

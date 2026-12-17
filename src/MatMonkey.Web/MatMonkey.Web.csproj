@@ -9,7 +9,10 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <PackageReference Include="MailKit" Version="5.0.0" />
   </ItemGroup>
+  <Target Name="BuildExtension" AfterTargets="Build">
+    <ZipDirectory SourceDirectory="../../extension" DestinationFile="$(TargetDir)MatMonkey.zip" Overwrite="true" />
+  </Target>
   <Target Name="PackageExtension" AfterTargets="Publish">
-    <ZipDirectory SourceDirectory="../../extension" DestinationFile="$(PublishDir)wwwroot/MatMonkey.zip" Overwrite="true" />
+    <Copy SourceFiles="$(TargetDir)MatMonkey.zip" DestinationFolder="$(PublishDir)wwwroot/" />
   </Target>
 </Project>

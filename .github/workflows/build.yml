@@ -42,6 +42,8 @@ jobs:
 
   package:
     needs: verify
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -69,7 +71,7 @@ jobs:
           docker cp "$container:/app/wwwroot/MatMonkey.zip" MatMonkey.zip
           docker rm "$container"
           unzip -p MatMonkey.zip manifest.json | jq -e --arg v "$version" '.version_name == $v'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MatMonkey-${{ steps.package.outputs.version }}
           path: |
@@ -83,11 +85,35 @@ jobs:
           VERSION: ${{ steps.package.outputs.version }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$VERSION"
+          push_image() {
+            docker push "$1" || { sleep 8 && docker push "$1"; } || { sleep 20 && docker push "$1"; }
+          }
+          push_image "$IMAGE:$VERSION"
           case "$GITHUB_REF" in
             refs/heads/main) alias=latest ;;
             refs/heads/dev) alias=nightly ;;
             *) exit 0 ;;
           esac
           docker tag "$IMAGE:$VERSION" "$IMAGE:$alias"
-          docker push "$IMAGE:$alias"
+          push_image "$IMAGE:$alias"
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: MatMonkey-${{ needs.package.outputs.version }}
+      - name: Publish extension and Compose file
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$VERSION" MatMonkey.zip docker-compose.yml \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "MatMonkey $VERSION" \
+            --notes "Die Browsererweiterung als ZIP herunterladen und entpacken. [Anleitung für Chrome und Edge](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/extension.md)."

@@ -25,3 +25,16 @@
     .device-actions .long-label { display: none; }
     .device-actions .mat-btn > span::first-letter { text-transform: uppercase; }
 }
+
+.installation { max-width: 860px; }
+.install-steps { list-style: none; padding: 0; display: grid; gap: var(--mat-space-6); counter-reset: step; }
+.install-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--mat-space-2) var(--mat-space-4); counter-increment: step; }
+.install-steps li::before {
+    content: counter(step); grid-row: 1 / span 3; width: 32px; height: 32px;
+    display: grid; place-items: center; border-radius: 50%; font-weight: 650;
+    background: var(--mat-accent-soft); color: var(--mat-accent-text);
+}
+.install-steps li > * { grid-column: 2; }
+.install-steps h2 { line-height: 32px; }
+.install-steps p { font-size: var(--mat-fs-sm); }
+#server-address { overflow-wrap: anywhere; user-select: all; }

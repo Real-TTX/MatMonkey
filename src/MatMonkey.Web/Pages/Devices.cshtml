@@ -13,9 +13,12 @@
         <section class="mat-card">
             <div class="mat-card__head">@Ui.Icon("key")<h2 class="mat-card__title">Browser verbinden</h2></div>
             <div class="mat-card__body mat-stack">
-                <p>Trage die Serveradresse <strong>@Request.Scheme://@Request.Host</strong> und den Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten.</p>
+                <p>Trage diese Serveradresse und den Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten.</p>
+                <div class="mat-row"><code id="server-address">@Request.Scheme://@Request.Host</code>
+                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#server-address">@Ui.Icon("copy")<span>Adresse kopieren</span></button>
+                </div>
                 <div class="mat-row"><code id="pairing-code">@Model.PairingCode</code>
-                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#pairing-code">@Ui.Icon("copy")<span>Kopieren</span></button>
+                    <button class="mat-btn mat-btn--secondary" type="button" data-copy="#pairing-code">@Ui.Icon("copy")<span>Code kopieren</span></button>
                 </div>
                 <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/Devices">@Ui.Icon("refresh")<span>Verbindung prüfen</span></a></div>
             </div>
@@ -28,6 +31,7 @@
             <div class="mat-empty mat-empty--framed"><span class="mat-empty__icon">@Ui.Icon("plug")</span>
                 <h2 class="mat-empty__title">Keine Browser gefunden</h2>
                 <p>Installiere die Erweiterung und fordere einen Einmalcode an.</p>
+                <a class="mat-btn mat-btn--secondary" href="/Install">@Ui.Icon("download")<span>Erweiterung installieren</span></a>
             </div>
         }
         else
@@ -55,17 +59,9 @@
         }
         <form class="mat-actions device-actions" method="post" asp-page-handler="Pair">
             <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span><span class="long-label">Browser </span>verbinden</span></button>
-            @if (Model.Packaged)
-            {
-                <a class="mat-btn mat-btn--secondary" href="/MatMonkey.zip" download>@Ui.Icon("download")<span>Erweiterung<span class="long-label"> laden</span></span></a>
-            }
+
+            <a class="mat-btn mat-btn--secondary" href="/MatMonkey.zip" download>@Ui.Icon("download")<span>ZIP laden</span></a>
         </form>
     </div>
-    <section class="mat-card">
-        <div class="mat-card__head">@Ui.Icon("help-circle")<h2 class="mat-card__title">Erweiterung installieren</h2></div>
-        <div class="mat-card__body mat-stack">
-            <p>Entpacke die Erweiterung oder verwende den Ordner <code>extension</code> aus dem Projekt. Öffne <code>chrome://extensions</code> oder <code>edge://extensions</code> und aktiviere den Entwicklermodus.</p>
-            <p>Wähle „Entpackte Erweiterung laden“ und öffne den Ordner. Erlaube in den Details von MatMonkey die Ausführung von Nutzerskripten. Öffne anschließend MatMonkey in der Browserleiste.</p>
-        </div>
-    </section>
+    <a href="/Install">@Ui.Icon("help-circle") Anleitung für Chrome und Edge</a>
 </div>

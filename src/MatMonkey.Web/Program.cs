@@ -51,5 +51,9 @@ await app.InitializeMonkeyPlatformAsync();
 await Library.InitializeAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 await app.InitializeMonkeyAiAsync();
 app.MapDeviceEndpoints();
+// Published deployments serve the ZIP statically. Local dotnet run uses the build output.
+var localArchive = Path.Combine(AppContext.BaseDirectory, "MatMonkey.zip");
+if (File.Exists(localArchive))
+    app.MapGet("/MatMonkey.zip", () => Results.File(localArchive, "application/zip", "MatMonkey.zip"));
 app.MapRazorPages();
 await app.RunAsync();

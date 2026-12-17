@@ -4,6 +4,8 @@
 
 Mit MatMonkey verwaltest du Userskripte auf deinem eigenen Server. Die Browsererweiterung führt sie manuell oder beim Laden einer freigegebenen Website aus. Optional kannst du mit KI ausgewählten Text bearbeiten oder einen Skriptentwurf für die aktuelle Seite anlegen.
 
+**[Erweiterung herunterladen (ZIP)](https://github.com/Real-TTX/MatMonkey/releases/latest/download/MatMonkey.zip)** · [Installationsanleitung für Chrome und Edge](docs/extension.md) · [Lokaler Installationsassistent](http://localhost:8097/Install)
+
 ![Der Skript-Store mit acht Vorlagen](docs/store.png)
 
 ## In wenigen Minuten zum ersten Skript
@@ -18,7 +20,7 @@ docker compose -f docker-compose.local.yml logs web
 ```
 
 1. Öffne [MatMonkey](http://localhost:8097) und richte mit dem Code aus der Zeile `MatMonkey setup code` ein Administratorkonto ein. Jeder Neustart vor der Einrichtung erzeugt einen neuen Code.
-2. Lade unter **Browser** die Erweiterung herunter. Entpacke die ZIP-Datei, öffne `chrome://extensions` oder `edge://extensions` und lade den Ordner im Entwicklermodus. Erlaube in den Details der Erweiterung die Ausführung von Nutzerskripten.
+2. Öffne im Menü **[Erweiterung installieren](http://localhost:8097/Install)** und klicke auf **Erweiterung herunterladen**. Die Anleitung auf der Seite passt sich an Chrome oder Edge an. Entpacke die ZIP-Datei, öffne `chrome://extensions` oder `edge://extensions` und lade den Ordner im Entwicklermodus. Erlaube in den Details der Erweiterung die Ausführung von Nutzerskripten.
 3. Klicke im Web auf **Browser verbinden**. Trage Serveradresse, Browsername und Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten und der Gerätezugang 90 Tage.
 4. Öffne im **Skript-Store** die Vorlage **Externe Links**. Gib eine Website wie `https://example.org` ein, prüfe den Quelltext, aktiviere und speichere das Skript. Öffne die Website und starte das Skript im Popup. Ein Pfeil markiert jeden externen Link.
 

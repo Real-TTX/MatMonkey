@@ -1,0 +1,73 @@
+@page
+@{
+    ViewData["Title"] = "Erweiterung installieren";
+    ViewData["Icon"] = "download";
+    var browsers = new[]
+    {
+        (Id: "chrome", Name: "Google Chrome", Address: "chrome://extensions", Guide: "https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked"),
+        (Id: "edge", Name: "Microsoft Edge", Address: "edge://extensions", Guide: "https://learn.microsoft.com/de-de/microsoft-edge/extensions/getting-started/extension-sideloading")
+    };
+    var selected = Request.Headers.UserAgent.ToString().Contains("Edg/", StringComparison.Ordinal) ? "edge" : "chrome";
+}
+<div class="mat-stack installation">
+    <section class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <div class="mat-row">
+                <img src="/logo.svg" width="56" height="56" alt="" />
+                <div>
+                    <h2 class="mat-card__title">MatMonkey für den Desktop</h2>
+                    <p class="mat-card__sub">Chrome und Edge ab Version 138 · @AppVersion.Current</p>
+                </div>
+            </div>
+            <p>Das ZIP enthält die Erweiterung für diesen Server. Entpacke sie in einen dauerhaften Ordner und lade diesen anschließend im Browser.</p>
+            <div class="mat-actions">
+                <a class="mat-btn mat-btn--primary" href="/MatMonkey.zip" download="MatMonkey.zip">@Ui.Icon("download")<span>Erweiterung herunterladen</span></a>
+            </div>
+        </div>
+    </section>
+    <div data-tabs>
+        <div class="mat-tabs" role="tablist" aria-label="Browser wählen">
+            @foreach (var browser in browsers)
+            {
+                <button type="button" class="mat-tab" role="tab" id="tab-@browser.Id" aria-controls="steps-@browser.Id" aria-selected="@(browser.Id == selected ? "true" : "false")" tabindex="@(browser.Id == selected ? 0 : -1)">@browser.Name</button>
+            }
+        </div>
+        @foreach (var browser in browsers)
+        {
+            <section id="steps-@browser.Id" class="mat-tabpanel" role="tabpanel" aria-labelledby="tab-@browser.Id" hidden="@(browser.Id != selected)">
+                <div class="mat-card"><div class="mat-card__body mat-stack">
+                    <ol class="install-steps">
+                        <li>
+                            <h2 class="mat-card__title">Erweiterungen öffnen</h2>
+                            <p>Kopiere die Adresse und füge sie in einem neuen Tab von @browser.Name in die Adresszeile ein.</p>
+                            <div class="mat-row">
+                                <code id="address-@browser.Id">@browser.Address</code>
+                                <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-copy="#address-@browser.Id">@Ui.Icon("copy")<span>Kopieren</span></button>
+                            </div>
+                        </li>
+                        <li>
+                            <h2 class="mat-card__title">Entpackten Ordner auswählen</h2>
+                            <p>Aktiviere den <strong>Entwicklermodus</strong> und wähle <strong>Entpackte Erweiterung laden</strong>. Öffne den Ordner, in dem die Datei <code>manifest.json</code> liegt.</p>
+                        </li>
+                        <li>
+                            <h2 class="mat-card__title">Nutzerskripte erlauben</h2>
+                            <p>Öffne bei MatMonkey die <strong>Details</strong> und aktiviere <strong>Nutzerskripte zulassen</strong> (Allow User Scripts). Lade die Erweiterung anschließend neu. Du kannst sie im Erweiterungsmenü an die Symbolleiste anheften.</p>
+                        </li>
+                        <li>
+                            <h2 class="mat-card__title">Mit diesem Server verbinden</h2>
+                            <p>Erstelle unten einen Einmalcode. Öffne das MatMonkey-Symbol und trage Serveradresse, Browsername und Code ein. Klicke auf <strong>Verbinden</strong> und bestätige den Zugriff.</p>
+                        </li>
+                    </ol>
+                    <form class="mat-btn-row" method="post" asp-page="/Devices" asp-page-handler="Pair">
+                        <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("key")<span>Code erstellen</span></button>
+                        <a class="mat-btn mat-btn--secondary" href="/Devices">Browser</a>
+                    </form>
+                    <a class="mat-hint" href="@browser.Guide" target="_blank" rel="noopener noreferrer">Installationshilfe für @browser.Name @Ui.Icon("external")</a>
+                </div></div>
+            </section>
+        }
+    </div>
+    <div class="mat-alert mat-alert--info">
+        @Ui.Icon("info")<div class="mat-alert__body">Für Updates entpackst du die neue Version in denselben Ordner und wählst auf der Erweiterungsseite „Neu laden“. <a href="https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md">Anleitung und erstes Skript</a></div>
+    </div>
+</div>

@@ -5,11 +5,10 @@ using Npgsql;
 
 namespace MatMonkey.Web.Pages;
 
-public class DevicesModel(NpgsqlDataSource db, IWebHostEnvironment env) : PageModel
+public class DevicesModel(NpgsqlDataSource db) : PageModel
 {
     public ResultsPage<Device> DevicesPage { get; private set; } = null!;
     public string? PairingCode { get; private set; }
-    public bool Packaged => env.WebRootFileProvider.GetFileInfo("MatMonkey.zip").Exists;
 
     public async Task OnGetAsync(string? q, string? filter, string? sort, int p, CancellationToken ct) =>
         DevicesPage = await Devices.ListAsync(db, User, q, filter, sort, p, ct);
