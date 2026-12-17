@@ -16,10 +16,9 @@ Du brauchst Docker mit Compose und einen Chromium-Browser mit der User Scripts A
 git clone https://github.com/Real-TTX/MatMonkey.git
 cd MatMonkey
 docker compose -f docker-compose.local.yml up -d --build
-docker compose -f docker-compose.local.yml logs web
 ```
 
-1. Öffne [MatMonkey](http://localhost:8097) und richte mit dem Code aus der Zeile `MatMonkey setup code` ein Administratorkonto ein. Jeder Neustart vor der Einrichtung erzeugt einen neuen Code.
+1. Öffne [MatMonkey](http://localhost:8097) und wähle Benutzername und Passwort. Das erste erfolgreich angelegte Konto erhält Administratorrechte. Lege es an, bevor du den Server öffentlich zugänglich machst.
 2. Öffne im Menü **[Erweiterung installieren](http://localhost:8097/Install)** und klicke auf **Erweiterung herunterladen**. Die Anleitung auf der Seite passt sich an Chrome oder Edge an. Entpacke die ZIP-Datei, öffne `chrome://extensions` oder `edge://extensions` und lade den Ordner im Entwicklermodus. Erlaube in den Details der Erweiterung die Ausführung von Nutzerskripten.
 3. Klicke im Web auf **Browser verbinden**. Trage Serveradresse, Browsername und Einmalcode in der Erweiterung ein. Der Code gilt fünf Minuten und der Gerätezugang 90 Tage.
 4. Öffne im **Skript-Store** die Vorlage **Externe Links**. Gib eine Website wie `https://example.org` ein, prüfe den Quelltext, aktiviere und speichere das Skript. Öffne die Website und starte das Skript im Popup. Ein Pfeil markiert jeden externen Link.
@@ -34,7 +33,7 @@ Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der a
 | `docker-compose.dev.yml` | [8097](http://localhost:8097) | [8098](http://localhost:8098) | `dev` · `ghcr.io/real-ttx/matmonkey:nightly` |
 | `docker-compose.local.yml` | [8097](http://localhost:8097) | [8098](http://localhost:8098) | lokaler Quelltext |
 
-Alle Dateien sind eigenständig und brauchen keine `.env`. Starte jeweils einen Stack. Für das Release genügen `docker compose pull` und `docker compose up -d`. Mit `docker compose logs web` bekommst du den Einrichtungscode. Beim Wechsel der Compose-Datei wechselt auch der Stack mit seinen Datenvolumes. Verwende für Start, Protokolle, Aktualisierung und Stopp dieselbe Datei.
+Alle Dateien sind eigenständig und brauchen keine `.env`. Starte jeweils einen Stack. Für das Release genügen `docker compose pull` und `docker compose up -d`. Beim Wechsel der Compose-Datei wechselt auch der Stack mit seinen Datenvolumes. Verwende für Start, Protokolle, Aktualisierung und Stopp dieselbe Datei.
 
 Der Webserver lauscht am Host auf der Loopback-Adresse. Für andere Geräte verwende einen HTTPS-Reverse-Proxy und konfiguriere die vertrauenswürdige Proxyadresse wie unter [Plattform](docs/platform.md) beschrieben. PostgreSQL 17 ist nur über den Unix-Socket im Stack erreichbar. Nur vertrauenswürdige Container dürfen das Socket-Volume einbinden. pgAdmin läuft lokal im Desktopmodus ohne separate Anmeldung. Gib Port 8098 nicht weiter.
 

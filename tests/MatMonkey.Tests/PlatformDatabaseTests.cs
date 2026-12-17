@@ -37,9 +37,8 @@ public sealed class PlatformDatabaseTests
         {
             var options = new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = schema };
             await using var db = NpgsqlDataSource.Create(options.ConnectionString);
-            var log = new SetupLog();
             var builder = WebApplication.CreateBuilder();
-            builder.Logging.ClearProviders().AddProvider(log);
+            builder.Logging.ClearProviders();
             builder.Configuration["DataPath"] = "";
             builder.Configuration["MATIDENTITY_AUTHORITY"] = "https://id.example.invalid";
             builder.Configuration["MATIDENTITY_CLIENT_SECRET"] = Guid.NewGuid().ToString();
@@ -50,18 +49,33 @@ public sealed class PlatformDatabaseTests
             await using var app = builder.Build();
             await app.InitializeMonkeyPlatformAsync();
             await Library.InitializeAsync(db);
-            Assert.NotEmpty(log.Code);
-
-            var password = Guid.NewGuid().ToString();
-            async Task<IActionResult> Setup()
+            async Task<(IActionResult Result, string Name, bool SignedIn)> Setup(string name, string password)
             {
                 await using var scope = app.Services.CreateAsyncScope();
-                var setup = new SetupModel { Name = "admin", PageContext = new PageContext { HttpContext = Http(scope) } };
-                return await setup.OnPostAsync(log.Code, password);
+                var context = Http(scope);
+                var setup = new SetupModel { Name = name, PageContext = new PageContext { HttpContext = context } };
+                var result = await setup.OnPostAsync(password);
+                return (result, name, context.Response.Headers.SetCookie.ToString().Contains("MatMonkey.Session="));
             }
-            var results = await Task.WhenAll(Setup(), Setup());
-            Assert.Single(results.OfType<LocalRedirectResult>());
-            Assert.Single(results.OfType<PageResult>());
+
+            var invalid = await Setup("invalid", "short");
+            Assert.IsType<PageResult>(invalid.Result);
+            Assert.False(invalid.SignedIn);
+            var results = await Task.WhenAll(Setup("first", Guid.NewGuid().ToString()),
+                Setup("second", Guid.NewGuid().ToString()));
+            var winner = Assert.Single(results, item => item.Result is LocalRedirectResult);
+            Assert.True(winner.SignedIn);
+            Assert.False(Assert.Single(results, item => item.Result is PageResult).SignedIn);
+
+            await using var check = db.CreateCommand("""SELECT "Name", "IsAdmin" FROM "Users" """);
+            await using (var users = await check.ExecuteReaderAsync())
+            {
+                Assert.True(await users.ReadAsync());
+                Assert.Equal(winner.Name, users.GetString(0));
+                Assert.True(users.GetBoolean(1));
+                Assert.False(await users.ReadAsync());
+            }
+            Assert.False((await Setup("late", Guid.NewGuid().ToString())).SignedIn);
 
             await using var signIn = app.Services.CreateAsyncScope();
             var http = Http(signIn);
@@ -92,7 +106,7 @@ public sealed class PlatformDatabaseTests
             // A matching user name alone must never grant the local administrator's session.
             await using var collision = app.Services.CreateAsyncScope();
             var attempt = Http(collision);
-            var match = person with { Subject = "unlinked", PreferredUserName = "admin" };
+            var match = person with { Subject = "unlinked", PreferredUserName = winner.Name };
             Assert.Contains("link=1", await MatIdentitySignIn.CompleteSignInAsync(attempt, match));
             Assert.DoesNotContain("MatMonkey.Session=", attempt.Response.Headers.SetCookie.ToString());
         }
@@ -108,23 +122,5 @@ public sealed class PlatformDatabaseTests
     {
         await using var command = source.CreateCommand(sql);
         await command.ExecuteNonQueryAsync();
-    }
-
-    private sealed class SetupLog : ILoggerProvider, ILogger
-    {
-        public string Code { get; private set; } = "";
-        public ILogger CreateLogger(string categoryName) => this;
-        public void Dispose() { }
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter)
-        {
-            const string prefix = "MatMonkey setup code: ";
-            var message = formatter(state, exception);
-            if (message.StartsWith(prefix, StringComparison.Ordinal))
-                Code = message[prefix.Length..];
-        }
     }
 }

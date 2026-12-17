@@ -3,10 +3,10 @@
 ## Erster Start
 
 1. Starte den Stack und öffne [MatMonkey](http://localhost:8097).
-2. Lies den einmaligen Einrichtungscode im Protokoll des Webservers. Für den Standardstack zeigt ihn `docker compose logs web` in der Zeile mit `MatMonkey setup code`. Nutze bei anderen Compose-Dateien auch für den Protokollabruf dieselbe Option `-f`.
-3. Lege den lokalen Administrator mit Benutzername und einem Passwort von 12 bis 256 Zeichen an. MatMonkey meldet dich direkt an. Bewahre die Zugangsdaten im Passwortmanager auf.
+2. Wähle einen Benutzernamen und ein Passwort mit 12 bis 256 Zeichen. Klicke auf **Administratorkonto anlegen**. MatMonkey meldet dich direkt an.
+3. Verbinde bei Bedarf deinen Browser. Der Einmalcode unter **Browser** dient ausschließlich der Kopplung der Erweiterung.
 
-Bis zum Abschluss der Einrichtung ersetzt jeder Neustart des Webservers den Code. Schütze den Zugriff auf die Protokolle. Die Datenbank lässt genau ein lokales Passwortkonto zu. Weitere Konten entstehen bei der ersten Anmeldung über MatIdentity. Skripte und Geräte gehören immer nur dem angemeldeten Konto.
+Das erste erfolgreich angelegte Konto erhält Administratorrechte. Solange die Datenbank noch keine Nutzer enthält, kann jeder mit Zugriff auf das Formular dieses Konto anlegen. Schließe die Einrichtung deshalb möglichst vor der öffentlichen Freigabe ab. Auch bei gleichzeitigen Anfragen lässt die Datenbank genau ein lokales Passwortkonto zu. Danach bleibt die Ersteinrichtung geschlossen. Weitere Konten entstehen bei der ersten Anmeldung über MatIdentity. Skripte und Geräte gehören immer nur dem angemeldeten Konto.
 
 ## Mattiverse anbinden
 

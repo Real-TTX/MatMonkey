@@ -4,24 +4,11 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace MatMonkey.Web.Platform;
 
-// Per-instance state. No addresses, attempted names or setup secrets in PostgreSQL.
+// Per-instance state. No addresses or attempted names in PostgreSQL.
 internal sealed class LoginGuard : IDisposable
 {
     private readonly MemoryCache _attempts = new(new MemoryCacheOptions { SizeLimit = 10_000 });
     private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
-    private string? _code;
-
-    internal void StartSetup(ILogger logger)
-    {
-        _code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        logger.LogWarning("MatMonkey setup code: {Code}", _code);
-    }
-
-    internal bool Accepts(string code) =>
-        _code is { } expected && code.Length == expected.Length &&
-        CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(code.ToUpperInvariant()));
-
-    internal void CompleteSetup() => _code = null;
 
     internal bool CanTry(HttpContext http, string name)
     {

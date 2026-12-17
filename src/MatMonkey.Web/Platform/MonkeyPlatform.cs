@@ -58,8 +58,6 @@ public static class MonkeyPlatform
     {
         var db = app.Services.GetRequiredService<NpgsqlDataSource>();
         await AccountStore.InitializeAsync(db);
-        if (await AccountStore.NeedsSetupAsync(db, CancellationToken.None))
-            app.Services.GetRequiredService<LoginGuard>().StartSetup(app.Logger);
 
         app.MapMatPlatform();
         app.MapGet("/health", async (NpgsqlDataSource source, CancellationToken ct) =>

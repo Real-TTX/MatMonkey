@@ -47,7 +47,7 @@ internal static class AccountStore
 
     internal static async Task<bool> NeedsSetupAsync(NpgsqlDataSource db, CancellationToken ct)
     {
-        await using var check = db.CreateCommand("""SELECT NOT EXISTS(SELECT FROM "Users" WHERE "PasswordHash" IS NOT NULL)""");
+        await using var check = db.CreateCommand("""SELECT NOT EXISTS (SELECT FROM "Users")""");
         return await check.ExecuteScalarAsync(ct) is true;
     }
 
@@ -58,6 +58,7 @@ internal static class AccountStore
             WITH seed AS (SELECT nextval(pg_get_serial_sequence('"Users"', 'Id')) AS id)
             INSERT INTO "Users" ("Id", "Name", "PasswordHash", "IsAdmin", "CreateUserId", "UpdateUserId")
             SELECT id, @name, @hash, true, id, id FROM seed
+            WHERE NOT EXISTS (SELECT FROM "Users")
             ON CONFLICT DO NOTHING
             RETURNING "Id"
             """);

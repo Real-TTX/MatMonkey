@@ -15,10 +15,10 @@ public sealed class SetupModel : PageModel
     public async Task<IActionResult> OnGetAsync() =>
         await Accounts.NeedsSetupAsync(HttpContext) ? Page() : RedirectToPage("/Account/Login");
 
-    public async Task<IActionResult> OnPostAsync(string? code, string? password)
+    public async Task<IActionResult> OnPostAsync(string? password)
     {
         Name ??= "";
-        var error = await Accounts.SetUpAsync(HttpContext, code ?? "", Name, password ?? "");
+        var error = await Accounts.SetUpAsync(HttpContext, Name, password ?? "");
         if (error is null)
             return LocalRedirect("/");
 

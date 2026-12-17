@@ -19,7 +19,6 @@ internal static class Accounts
 {
     internal const int MinimumPasswordLength = 12;
     internal const int MaximumPasswordLength = 256;
-    private const string SetupKey = "matmonkey-setup";
     private const string LoginError = "Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten oder versuche es in einigen Minuten erneut.";
 
     internal static bool IsAdmin(ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true && user.IsInRole("Admin");
@@ -27,7 +26,7 @@ internal static class Accounts
     internal static Task<bool> NeedsSetupAsync(HttpContext http) =>
         AccountStore.NeedsSetupAsync(http.RequestServices.GetRequiredService<NpgsqlDataSource>(), http.RequestAborted);
 
-    internal static async Task<string?> SetUpAsync(HttpContext http, string code, string name, string password)
+    internal static async Task<string?> SetUpAsync(HttpContext http, string name, string password)
     {
         if (http.User.Identity?.IsAuthenticated == true || !await NeedsSetupAsync(http))
             return "Die Einrichtung ist bereits abgeschlossen.";
@@ -40,13 +39,8 @@ internal static class Accounts
             return "Wähle ein Passwort mit 12 bis 256 Zeichen, das sich vom Namen unterscheidet.";
 
         var guard = http.RequestServices.GetRequiredService<LoginGuard>();
-        if (!guard.CanTry(http, SetupKey))
+        if (!guard.CanTry(http, name))
             return "Zu viele Versuche. Warte einige Minuten und versuche es erneut.";
-        if (!guard.Accepts(code.Trim()))
-        {
-            await guard.FailedAsync(http, SetupKey);
-            return "Dieser Einrichtungscode ist ungültig. Verwende den Code vom letzten Start des Servers.";
-        }
 
         var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
         var hasher = http.RequestServices.GetRequiredService<IPasswordHasher<string>>();
@@ -54,7 +48,6 @@ internal static class Accounts
         if (account is null)
             return "Die Einrichtung ist bereits abgeschlossen.";
 
-        guard.CompleteSetup();
         await Sessions.StartAsync(http, account);
         return null;
     }
