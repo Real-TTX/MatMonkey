@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 namespace MatMonkey.Web.Ai;
 
-internal sealed record AiReply(string Text, int? Tokens);
+internal sealed record AiReply(string Text, int? Tokens, bool ImagesOmitted = false);
 
 internal static class AiTransport
 {
@@ -53,6 +53,23 @@ internal static class AiTransport
             System.Globalization.CultureInfo.InvariantCulture, out var value) && value == 0;
     }
 
+    internal static JsonNode UserContent(AiPrompt prompt, bool account)
+    {
+        if (prompt.Images.Count == 0) return JsonValue.Create(prompt.Request)!;
+        var parts = new JsonArray(new JsonObject
+        {
+            ["type"] = account ? "input_text" : "text",
+            ["text"] = prompt.Request
+        });
+        foreach (var image in prompt.Images)
+        {
+            parts.Add(account
+                ? new JsonObject { ["type"] = "input_image", ["image_url"] = image }
+                : new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = image } });
+        }
+        return parts;
+    }
+
     internal static async Task<AiReply> AskAsync(IServiceProvider sp, AiTarget target, AiPrompt prompt,
         Func<string, Task> warn, CancellationToken ct)
     {
@@ -61,7 +78,7 @@ internal static class AiTransport
         {
             ["model"] = target.Profile.Model,
             ["instructions"] = prompt.System,
-            ["input"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt.Request }),
+            ["input"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = UserContent(prompt, account) }),
             ["stream"] = true,
             ["store"] = false
         } : new()
@@ -69,14 +86,15 @@ internal static class AiTransport
             ["model"] = target.Profile.Model,
             ["messages"] = new JsonArray(
                 new JsonObject { ["role"] = "system", ["content"] = prompt.System },
-                new JsonObject { ["role"] = "user", ["content"] = prompt.Request }),
+                new JsonObject { ["role"] = "user", ["content"] = UserContent(prompt, account) }),
             ["max_tokens"] = OutputBudget,
             ["temperature"] = 0.2,
             ["response_format"] = new JsonObject { ["type"] = "json_object" }
         };
 
         var body = await SendAsync(sp, target, account ? "responses" : "chat/completions", request, warn, ct);
-        if (account) return ReadStream(body);
+        var omitted = prompt.Images.Count > 0 && UserMessage(request)?["content"] is not JsonArray;
+        if (account) return ReadStream(body) with { ImagesOmitted = omitted };
         var json = JsonNode.Parse(body);
         var answer = (json?["choices"] as JsonArray)?.FirstOrDefault();
         var text = answer?["message"]?["content"]?.ToString();
@@ -87,7 +105,7 @@ internal static class AiTransport
                 "content_filter" => "Der Inhaltsfilter des Anbieters hat die Antwort blockiert.",
                 _ => "Der Anbieter hat keine Antwort geliefert. Bitte Modell und Token-Limit prüfen."
             }, 502);
-        return new AiReply(text, Usage(json));
+        return new AiReply(text, Usage(json), omitted);
     }
 
     internal static AiReply ReadStream(string body)
@@ -163,6 +181,12 @@ internal static class AiTransport
                     continue;
                 }
 
+                if (status is 400 or 422 or 502 && payload != null && RemoveUnsupportedImages(payload, body))
+                {
+                    if (warn != null) await warn("Anbieter hat Bilder abgelehnt. Neuer Versuch nur mit Text.");
+                    continue;
+                }
+
                 if (status is 400 or 422 && payload != null && !account && Adjust(payload, body) is { } change)
                 {
                     if (warn != null) await warn(change);
@@ -180,6 +204,24 @@ internal static class AiTransport
             if (warn != null) await warn("Anbieter vorübergehend nicht erreichbar. Neuer Versuch.");
             await Task.Delay(TimeSpan.FromMilliseconds(500 * (1 << transient++)), ct);
         }
+    }
+
+    private static JsonObject? UserMessage(JsonObject payload) =>
+        ((payload["messages"] ?? payload["input"]) as JsonArray)?.LastOrDefault() as JsonObject;
+
+    internal static bool RemoveUnsupportedImages(JsonObject payload, string details)
+    {
+        var message = UserMessage(payload);
+        if (message?["content"] is not JsonArray parts || parts.Count < 2) return false;
+        var error = details.ToLowerInvariant();
+        if (!(error.Contains("image") || error.Contains("vision") || error.Contains("bilder")) ||
+            !(error.Contains("support") || error.Contains("unsupported") || error.Contains("not allowed") ||
+              error.Contains("invalid") || error.Contains("unterstützt"))) return false;
+        var request = JsonNode.Parse(parts[0]!["text"]!.GetValue<string>())!.AsObject();
+        request["images"] = 0;
+        request["imageWarning"] = "Die Fotos konnten nicht verarbeitet werden. Nutze nur die Textangaben. Fehlen diese, gib leere values zurück.";
+        message["content"] = request.ToJsonString();
+        return true;
     }
 
     internal static string? Adjust(JsonObject payload, string details)

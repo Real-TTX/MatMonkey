@@ -8,6 +8,27 @@ public static class Store
 {
     private static readonly Template[] Templates =
     [
+        new("kleinanzeigen", "Kleinanzeigen · Anzeigenmanager", "sparkles", "Erweiterungen",
+            "Erstelle aus Fotos oder Stichpunkten einen Inseratsentwurf mit Titel, Beschreibung, Preisvorschlag und optionalem Schlusstext.", """
+            {
+              "name": "Kleinanzeigen · Anzeigenmanager",
+              "instruction": "Identifiziere den Artikel anhand der Fotos und Notizen. Erstelle auf Deutsch einen präzisen Titel mit höchstens 65 Zeichen, eine sachliche Beschreibung und einen realistischen geschätzten Gebrauchtpreis in vollen Euro. Übernimm bekannte Angaben. Erfinde keine Details zu Zustand, Modell, Funktion oder Zubehör. Bei unklarer Identität stelle eine Rückfrage im Hinweis. Erkläre dort auch kurz die Preisunsicherheit. Lasse den Preis bei fehlender Grundlage frei. Kein Schlusstext in der Beschreibung.",
+              "fields": [
+                {"key":"product","label":"Produkt und Modell","type":"text"},
+                {"key":"condition","label":"Zustand und Zubehör","type":"textarea"},
+                {"key":"title","label":"Titel","type":"text"},
+                {"key":"description","label":"Beschreibung","type":"textarea"},
+                {"key":"price","label":"Preisvorschlag in Euro","type":"number"}
+              ],
+              "steps": [
+                {"effect":"fill","target":"Titel","field":"title"},
+                {"effect":"fill","target":"Beschreibung","field":"description"},
+                {"effect":"fill","target":"Preis","field":"price"}
+              ],
+              "suffixField": "description",
+              "suffix": "Privatverkauf. Keine Garantie oder Rücknahme."
+            }
+            """),
         new("reading", "Lesespalte", "book", "Lesen", "Begrenzt die Breite von Artikeln und vergrößert den Zeilenabstand.", """
             for (const article of document.querySelectorAll('article, main')) {
               article.style.maxWidth = '72ch';
@@ -71,7 +92,8 @@ public static class Store
         var template = Templates.SingleOrDefault(t => t.Key == key);
         return template == null ? null : new Script
         {
-            Name = template.Name, Code = template.Code, Kind = template.Category == "KI" ? "ai" : "js"
+            Name = template.Name, Code = template.Code,
+            Kind = template.Category switch { "KI" => "ai", "Erweiterungen" => "tool", _ => "js" }
         };
     }
 }

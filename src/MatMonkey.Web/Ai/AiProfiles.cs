@@ -78,10 +78,25 @@ internal static class AiProfiles
             relay["model"] ?? "default", true), relay.Key);
     }
 
-    internal static async Task<bool> HasRelayAsync(IServiceProvider sp, ClaimsPrincipal user, CancellationToken ct)
+    internal static async Task<string?> RelayModelAsync(IServiceProvider sp, ClaimsPrincipal user, CancellationToken ct)
     {
         AiStore.RequireUser(user, admin: true);
-        return (await sp.GetRequiredService<MatBindings>().GetAsync(MatCapabilities.AiOpenAi, ct)).IsBound;
+        var binding = await sp.GetRequiredService<MatBindings>().GetAsync(MatCapabilities.AiOpenAi, ct);
+        return binding.IsBound ? binding["model"] ?? "default" : null;
+    }
+
+    internal static async Task UseRelayAsync(IServiceProvider sp, ClaimsPrincipal user, CancellationToken ct)
+    {
+        var actor = AiStore.RequireUser(user, admin: true);
+        if (await RelayModelAsync(sp, user, ct) == null) throw new AiException("Verbinde zuerst MatAi in Mattiverse.");
+        await using var conn = await sp.Db().OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        await LockAsync(conn, ct);
+        await using var reset = new NpgsqlCommand("""
+            UPDATE "AiProfiles" SET "Active"=false,"UpdateUserId"=@actor,"UpdateDate"=now() WHERE "Active"
+            """, conn).With("actor", actor);
+        await reset.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     private static async Task<AiTarget> TargetAsync(IServiceProvider sp, AiProfile profile, CancellationToken ct)

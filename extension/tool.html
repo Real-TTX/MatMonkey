@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="de" data-app="matmonkey" data-density="compact">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MatMonkey</title>
+  <script src="matui/matui.boot.js"></script>
+  <link rel="stylesheet" href="matui/matui.css">
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="tool.css">
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" width="36" height="36" alt="MatMonkey">
+    <div class="brand">
+      <h1 id="title">MatMonkey</h1>
+      <div id="origin" class="mat-hint"></div>
+    </div>
+    <a id="editor" class="mat-btn mat-btn--secondary mat-btn--sm" target="_blank" rel="noopener noreferrer" hidden>
+      <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-edit"></use></svg>Bearbeiten
+    </a>
+  </header>
+  <main>
+    <div id="status" role="status" class="mat-alert mat-alert--info">Website wird geprüft …</div>
+    <div id="workspace" class="mat-stack" hidden>
+      <form class="mat-card" id="planner" novalidate hidden>
+        <div class="mat-card__body mat-stack">
+          <div class="mat-field">
+            <label id="question" class="mat-label" for="goal">Was soll deine Erweiterung können?<span class="mat-req" aria-hidden="true">*</span></label>
+            <textarea class="mat-textarea" id="goal" rows="5" maxlength="6000" required placeholder="Erstelle einen Vorlagenmanager für Inserate. Erkenne das Produkt auf meinen Fotos und schlage Titel, Beschreibung und Preis vor. Hänge auf Wunsch meinen eigenen Schlusstext an."></textarea>
+            <p class="mat-hint" id="scope">MatMonkey legt einen inaktiven Entwurf für diese Website an. Prüfe und aktiviere ihn im Editor.</p>
+            <span class="mat-error" id="goal-error"></span>
+          </div>
+          <div class="mat-stack mat-stack--sm">
+            <label class="mat-check">
+              <input id="share-fields" type="checkbox">
+              <span class="mat-check__text">Formularstruktur freigeben
+                <span class="mat-hint">Hilft bei der Zuordnung. Enthält Feldnamen, Typen und Ziele ohne eingegebene Werte.</span>
+              </span>
+            </label>
+            <div class="mat-field" id="fields-preview" hidden>
+              <label class="mat-label" for="structure">Freigegebene Felder</label>
+              <textarea class="mat-textarea" id="structure" rows="4" maxlength="8000" spellcheck="false"></textarea>
+            </div>
+            <label class="mat-check">
+              <input id="share-text" type="checkbox">
+              <span class="mat-check__text">Auswahl oder Seitentext freigeben
+                <span class="mat-hint">Prüfe den Text vor der Übermittlung auf persönliche Daten.</span>
+              </span>
+            </label>
+            <div class="mat-field" id="text-preview" hidden>
+              <label class="mat-label" for="context">Freigegebener Text</label>
+              <textarea class="mat-textarea" id="context" rows="5" maxlength="12000" spellcheck="false"></textarea>
+            </div>
+            <p class="mat-hint">Die Vorschau sendet Auftrag und Freigaben an deinen Server. Erst beim Start erhält die KI diese Angaben. Der Server erhält die Website-Adresse ohne Pfad.</p>
+          </div>
+          <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--primary">
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-sparkles"></use></svg><span id="plan-label">Entwurf erstellen</span>
+            </button>
+            <button id="preview-plan" type="button" class="mat-btn mat-btn--secondary">Anweisung anzeigen</button>
+          </div>
+        </div>
+      </form>
+
+      <section id="draft" class="mat-card" hidden>
+        <div class="mat-card__body mat-stack">
+          <h2 id="draft-title"></h2>
+          <p id="draft-text"></p>
+          <ul id="summary"></ul>
+          <div class="mat-btn-row">
+            <a id="draft-link" class="mat-btn mat-btn--primary" target="_blank" rel="noopener noreferrer">
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-edit"></use></svg>Entwurf prüfen und aktivieren
+            </a>
+            <button type="button" id="restart" class="mat-btn mat-btn--secondary">Neuer Entwurf</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="assistant" class="mat-card" hidden>
+        <div class="mat-card__body mat-stack">
+          <div class="mat-stack mat-stack--sm">
+            <h2>KI-Vorschläge</h2>
+            <p id="task"></p>
+          </div>
+          <div class="mat-field">
+            <label class="mat-label" for="hints">Zusätzliche Hinweise</label>
+            <textarea class="mat-textarea" id="hints" rows="2" maxlength="2000" placeholder="Was soll die KI bei diesem Aufruf beachten?"></textarea>
+          </div>
+          <div class="mat-field">
+            <label class="mat-label" for="photos">Bilder</label>
+            <div class="mat-upload mat-upload--compact" data-upload data-max-size="16MB" data-max-files="3" data-paste>
+              <input class="mat-upload__input" type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple>
+            </div>
+            <p class="mat-hint">Bilder werden vor dem Senden verkleinert und ohne Dateinamen oder Kameradaten übermittelt.</p>
+          </div>
+          <label class="mat-check">
+            <input id="consent" type="checkbox">
+            <span class="mat-check__text">Feldnamen, Eingaben, Hinweise und ausgewählte Bilder freigeben
+              <span class="mat-hint">Die Vorschau geht an MatMonkey. „Mit KI ausfüllen“ übermittelt die Daten an den KI-Anbieter und aktualisiert die Felder unten. Die Website bleibt bis zum Anwenden unverändert.</span>
+            </span>
+          </label>
+          <div class="mat-btn-row mat-btn-row--plain">
+            <button id="suggest" class="mat-btn mat-btn--primary" type="button" disabled>
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-sparkles"></use></svg>Mit KI ausfüllen
+            </button>
+            <button id="preview-ai" type="button" class="mat-btn mat-btn--secondary" disabled>Anweisung anzeigen</button>
+          </div>
+        </div>
+      </section>
+      <section id="preview" class="mat-card" hidden>
+        <div class="mat-card__body mat-stack mat-stack--sm">
+          <h2>Vollständige Anweisung</h2>
+          <pre id="prompt"></pre>
+        </div>
+      </section>
+      <section id="form-card" class="mat-card" hidden>
+        <div class="mat-card__body mat-stack">
+          <h2>Angaben prüfen</h2>
+          <p id="reply" class="mat-alert mat-alert--info" hidden></p>
+          <div class="mat-form__grid" id="fields"></div>
+          <div id="suffix-options" class="mat-stack mat-stack--sm">
+            <label class="mat-check">
+              <input id="include-suffix" type="checkbox">
+              <span class="mat-check__text">Schlusstext anhängen</span>
+            </label>
+            <div class="mat-stack mat-stack--sm" id="suffix-settings" hidden>
+              <div class="mat-field">
+                <label class="mat-label" for="suffix-field">Anhängen an</label>
+                <select id="suffix-field" class="mat-select"></select>
+              </div>
+              <div class="mat-field">
+                <label class="mat-label" for="suffix">Schlusstext</label>
+                <textarea class="mat-textarea" rows="3" maxlength="2000" id="suffix"></textarea>
+                <p class="mat-hint">Gilt für diesen Aufruf. Die Vorlage kannst du im Editor ändern.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="mat-card" id="actions" hidden>
+        <div class="mat-card__body mat-stack">
+          <div class="mat-stack mat-stack--sm">
+            <h2>Aktionen auf der Website</h2>
+            <p class="mat-hint">Prüfe Ziele und Inhalte. „Anwenden“ kann vorhandene Werte überschreiben. MatMonkey sendet das Formular nicht ab. Die Website kann Änderungen automatisch speichern.</p>
+          </div>
+          <div id="steps" class="mat-stack"></div>
+          <div class="mat-btn-row">
+            <button id="apply" class="mat-btn mat-btn--primary" type="button">
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-check"></use></svg>Anwenden
+            </button>
+            <button id="undo" class="mat-btn mat-btn--secondary" type="button" hidden>Rückgängig</button>
+            <button id="refresh" class="mat-btn mat-btn--ghost" type="button" hidden>
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-refresh"></use></svg>Felder suchen
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="matui/matui.js"></script>
+  <script type="module" src="tool.js"></script>
+</body>
+</html>

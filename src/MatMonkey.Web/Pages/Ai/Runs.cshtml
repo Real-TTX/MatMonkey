@@ -5,7 +5,7 @@
     ViewData["PageSub"] = "Öffne einen Auftrag für das Ergebnis und die einzelnen Schritte.";
     ViewData["Icon"] = "activity";
     var toolbar = new Toolbar("Profil, Modell oder Status",
-        new() { [""] = "Alle Aufträge", ["text"] = "Text", ["script"] = "Skript", ["Fertig"] = "Fertig", ["Fehler"] = "Fehler",
+        new() { [""] = "Alle Aufträge", ["text"] = "Text", ["script"] = "Skript", ["create"] = "Erweiterung", ["once"] = "Seitenaktion", ["assist"] = "Formular", ["Fertig"] = "Fertig", ["Fehler"] = "Fehler",
             ["Läuft"] = "Läuft", ["Abgebrochen"] = "Abgebrochen", ["Hängt"] = "Hängt", ["Grenze erreicht"] = "Grenze erreicht", ["Rückgängig"] = "Rückgängig" },
         new() { ["new"] = "Neueste zuerst", ["old"] = "Älteste zuerst", ["tokens"] = "Meiste Tokens" });
 }
@@ -44,7 +44,7 @@
                     <tr>
                         <td data-label="Auftrag">
                             <details>
-                                <summary>@(entry.Action == "script" ? "Skript" : "Text") #@entry.Id</summary>
+                                <summary>@(entry.Action switch { "script" => "Skript", "create" => "Erweiterung", "once" => "Seitenaktion", "assist" => "Formular", _ => "Text" }) #@entry.Id</summary>
                                 <div class="mat-stack">
                                     @if (entry.Result != null)
                                     {

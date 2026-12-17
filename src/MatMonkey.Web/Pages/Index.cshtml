@@ -7,7 +7,7 @@
     var toolbar = new Toolbar("Name oder Website suchen", new()
     {
         [""] = "Alle Skripte", ["enabled"] = "Aktiv", ["disabled"] = "Inaktiv", ["js"] = "JavaScript",
-        ["ai"] = "KI-Aktionen", ["manual"] = "Manuell", ["load"] = "Beim Laden"
+        ["tool"] = "Erweiterungen", ["ai"] = "KI-Aktionen", ["manual"] = "Manuell", ["load"] = "Beim Laden"
     }, new() { [""] = "Zuletzt bearbeitet", ["name"] = "Name", ["site"] = "Website" });
 }
 <div class="mat-list">
@@ -25,7 +25,7 @@
             {
                 <img src="/logo.svg" width="72" height="72" alt="" />
                 <h2 class="mat-empty__title">Dein erstes Skript</h2>
-                <p>Schreibe JavaScript oder wähle eine Vorlage aus dem Store.<br />Verbinde danach deinen Browser, um das Skript auf einer Website auszuführen.</p>
+                <p>Wähle eine Vorlage aus dem Store oder schreibe dein eigenes Skript.<br />Im verbundenen Browser kannst du mit KI eine Erweiterung für die aktuelle Website erstellen.</p>
                 <a class="mat-btn mat-btn--secondary" href="/Install">@Ui.Icon("download")<span>Erweiterung installieren</span></a>
             }
         </div>
@@ -41,7 +41,7 @@
                         <tr>
                             <td class="mat-table__primary" data-label="Skript"><a href="/Scripts/Edit?id=@item.Id">@item.Name</a></td>
                             <td data-label="Website" class="site-url">@item.Origin@item.Path</td>
-                            <td data-label="Typ">@(item.Kind == "js" ? "JavaScript" : "KI-Aktion")</td>
+                            <td data-label="Typ">@(item.Kind switch { "js" => "JavaScript", "tool" => "Erweiterung", _ => "KI-Aktion" })</td>
                             <td data-label="Auslöser">@(item.Trigger == "manual" ? "Manuell" : "Beim Laden")</td>
                             <td data-label="Status"><span class="mat-badge @(item.Enabled ? "mat-badge--ok" : "mat-badge--soft")">@(item.Enabled ? "Aktiv" : "Inaktiv")</span></td>
                         </tr>

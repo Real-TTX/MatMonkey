@@ -3,6 +3,7 @@ using MatPlatform;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace MatMonkey.Web.Platform;
@@ -19,6 +20,9 @@ public static class MonkeyPlatform
             options.UiLanguage = _ => "de";
         });
         var services = builder.Services;
+        services.AddSingleton<MatAiBinding>();
+        services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<MatAiBinding>()
+            .Resolve(sp.GetRequiredService<MatBindingStore>())));
         var mail = MatSmtpSettings.From(config);
         var tls = config[MatSmtpSettings.TlsVariable]?.Trim();
         if (mail.IsConfigured && !string.IsNullOrEmpty(tls) && !mail.TlsName.Equals(tls, StringComparison.OrdinalIgnoreCase))
@@ -75,7 +79,7 @@ public static class MonkeyPlatform
             .Role("member", app.T("Mitglied", "Member"))
             .Consumes(MatCapabilities.IdentityOidc, optional: true)
             .Consumes(MatCapabilities.MailSmtp, optional: true, parameters: new Dictionary<string, string> { ["sender"] = "matmonkey" })
-            .Consumes(MatCapabilities.AiOpenAi, optional: true)
+            .Consumes(MatCapabilities.AiOpenAi, optional: true, label: app.T("KI über MatAi", "AI through MatAi"))
             .Launcher("matmonkey", "MatMonkey", "/logo.svg", "/")
             .QuickAction("matmonkey", app.T("Skript erstellen", "Create script"), "plus", "/Scripts/Edit")
             .Tile("identity", "MatIdentity", "bool", "key")

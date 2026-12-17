@@ -1,7 +1,9 @@
 @page
 @model MatMonkey.Web.Pages.Scripts.EditModel
 @{
-    ViewData["Title"] = Model.Input.Id == 0 ? "Neues Skript" : "Skript bearbeiten";
+    ViewData["Title"] = Model.Input.Kind == "tool"
+        ? (Model.Input.Id == 0 ? "Neue Erweiterung" : "Erweiterung bearbeiten")
+        : (Model.Input.Id == 0 ? "Neues Skript" : "Skript bearbeiten");
     ViewData["Icon"] = "code";
 }
 <form method="post" class="mat-form" novalidate>
@@ -25,6 +27,7 @@
                     <select class="mat-select" asp-for="Input.Kind">
                         <option value="js">JavaScript</option>
                         <option value="ai">KI-Aktion</option>
+                        <option value="tool">Erweiterung mit Dialog</option>
                     </select>
                 </div>
                 <div class="mat-field mat-field--full">
@@ -33,10 +36,11 @@
                     <span class="mat-hint">Nur diese Adresse einschließlich Protokoll und Port. Den Pfad legst du unter „Ausführung“ fest.</span>
                     <span class="mat-error"></span>
                 </div>
-                <div class="mat-field mat-field--full">
+                <div class="mat-field mat-field--full" id="source-editor">
                     <label class="mat-label" asp-for="Input.Code">
                         <span data-show-if="#Input_Kind" data-show-value="js">Quelltext</span>
                         <span data-show-if="#Input_Kind" data-show-value="ai">Anweisung</span>
+                        <span data-show-if="#Input_Kind" data-show-value="tool">Erweiterung als JSON</span>
                     </label>
                     <textarea asp-for="Input.Code" class="mat-textarea mat-mono script-code" spellcheck="false" autocapitalize="off" required rows="12" maxlength="100000"></textarea>
                     <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">JavaScript kann Seiteninhalte lesen und verändern. Führe nur geprüften Code aus.</span>
@@ -44,6 +48,7 @@
                     <span class="mat-error"></span>
                 </div>
             </div></div>
+            <partial name="_ToolEditor" model="Model.Input" />
         </div>
         <div class="mat-tabpanel" id="rules" role="tabpanel" aria-labelledby="run-tab" hidden>
             <div class="mat-card"><div class="mat-card__body mat-form__grid">
@@ -59,7 +64,7 @@
                         <option value="manual">Manuell im Browser</option>
                         <option value="load">Beim Laden der Seite</option>
                     </select>
-                    <span class="mat-hint">Automatische Starts musst du im Browser zusätzlich freigeben.</span>
+                    <span class="mat-hint" id="trigger-help">Automatische Starts musst du im Browser zusätzlich freigeben.</span>
                 </div>
                 <div class="mat-field mat-field--full" data-show-if="#Input_Kind" data-show-value="ai">
                     <label class="mat-check"><input asp-for="Input.AllowContext" /><span class="mat-check__text">Seiteninhalt für diese KI-Aktion freigeben</span></label>
@@ -79,3 +84,6 @@
         }
     </div>
 </form>
+@section Scripts {
+    <script src="/tool-editor.js" asp-append-version="true"></script>
+}

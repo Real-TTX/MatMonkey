@@ -77,7 +77,8 @@ internal static class AiJournal
 
     private const string LatestDraft = """
         SELECT r."Id" FROM "AiRuns" r JOIN "Scripts" s ON s."RunId"=r."Id" AND s."OwnerId"=r."CreateUserId"
-        WHERE r."CreateUserId"=@actor AND r."Status"='Fertig' AND r."Action"='script' AND s."Revision"=1
+        WHERE r."CreateUserId"=@actor AND r."Status"='Fertig' AND r."Action" IN ('script', 'create')
+              AND s."Revision"=1 AND NOT s."Enabled"
         ORDER BY r."Id" DESC LIMIT 1
         """;
 

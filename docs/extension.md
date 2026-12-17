@@ -28,9 +28,32 @@ Speichere das Skript. Öffne auf der Zielseite erneut das Popup, wähle das Skri
 
 Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Skript im Popup, prüfe die Website und wähle **Beim Laden starten**. Erlaube den Zugriff auf diese Website. Lade die Seite neu. Die Zahl am Symbol zeigt die Anzahl der Aktionen, ein Ausrufezeichen kennzeichnet einen Fehler. Im Popup stehen die Ergebnisse. Unter **Gerät → Automatische Skripte** kannst du Freigaben auch auf anderen Websites beenden.
 
-## KI-Aktionen
+## Einmalige Aktionen und eigene Erweiterungen
 
-- Richte ein KI-Profil im Web ein. Unter **KI** kannst du im Popup eine Frage stellen oder einen Skriptentwurf zum Ausblenden oder Hervorheben von Elementen anlegen.
+Öffne MatMonkey auf der gewünschten Website und gehe zu **KI**. Für die KI-Funktionen braucht der Server einen [KI-Zugang](ai.md). Falls die neuen Menüpunkte fehlen, aktualisiere das entpackte ZIP und lade die Browsererweiterung neu.
+
+- **Einmalige Aktion** öffnet einen Dialog für den aktuellen Tab. Gib etwa „Fülle Ort mit Köln und hebe die Überschrift hervor“ ein. Wähle **Aktionen planen**, prüfe die Schritte und entferne bei Bedarf einzelne Häkchen. **Anwenden** führt die Auswahl aus. Es entsteht kein gespeichertes Skript.
+- **Erweiterung erstellen** erzeugt einen wiederverwendbaren Dialog innerhalb von MatMonkey. Ein Beispielauftrag ist „Erstelle eine Vorlage für Inserate mit Titel, Beschreibung und Preis. Nutze später Bilder und meine Notizen für Vorschläge. Lass mich einen Schlusstext anhängen.“ Wähle **Entwurf erstellen**, dann **Entwurf prüfen und aktivieren**. Kontrolliere Website, Felder, KI-Auftrag und Aktionen im Editor. Aktiviere und speichere den Entwurf. Öffne ihn auf der Zielseite unter **Skripte**.
+
+**Formularstruktur freigeben** liefert der KI die angezeigten Feldnamen, Typen und Ziele ohne eingegebene Formularwerte. **Auswahl oder Seitentext freigeben** ist unabhängig davon. Prüfe beide Vorschauen auf private Inhalte. **Anweisung anzeigen** sendet die freigegebenen Angaben zur Vorschau an deinen Server. Erst beim Start geht der Auftrag an den KI-Anbieter.
+
+### Kleinanzeigen-Anzeigenmanager
+
+1. Öffne im **Skript-Store** die Vorlage **Kleinanzeigen · Anzeigenmanager**. Trage die genaue Website des Anzeigenformulars ein, etwa `https://www.kleinanzeigen.de`. Prüfe den vorgegebenen Schlusstext, aktiviere die Vorlage und speichere sie.
+2. Öffne das Anzeigenformular und wähle in MatMonkey unter **Skripte** den Anzeigenmanager. Trage bekannte Details wie Zustand und Zubehör ein. Optional kannst du bis zu drei Fotos als JPEG, PNG oder WebP mit je höchstens 16 MiB auswählen.
+3. Für KI-Vorschläge gibst du die Dialogfelder, Hinweise und ausgewählten Bilder frei und klickst auf **Mit KI ausfüllen**. Die Erkennung setzt ein bildfähiges Modell voraus. Kontrolliere Modellbezeichnung, Zustand und Preis. Der Preis ist eine Schätzung ohne Live-Suche. Du kannst alle Felder auch von Hand ausfüllen.
+4. Wähle, ob und wo der Schlusstext angehängt wird. Änderungen im Dialog gelten für diesen Aufruf. Unter **Bearbeiten** passt du die Vorlage dauerhaft an.
+5. Prüfe die Zuordnung von Titel, Beschreibung und Preis. Bei fehlenden Feldern öffne zuerst den betreffenden Formularabschnitt und wähle **Felder suchen**. Wähle das passende Ziel aus der Liste oder deaktiviere den Schritt. **Anwenden** überträgt die ausgewählten Angaben. Lade die Fotos für das Inserat auf der Website selbst hoch und veröffentliche es nach deiner Prüfung.
+
+### Grenzen und Rückgängig
+
+Die Dialoge starten manuell und arbeiten im ursprünglichen Hauptdokument. Nach einem Neuladen öffnest du den Dialog erneut. MatMonkey kann sichtbare, bearbeitbare Text-, Such- und Zahlenfelder, Textbereiche und einfache Auswahllisten befüllen. Leere Vorschläge werden übersprungen. Individuelle Website-Komponenten können eine manuelle Eingabe erfordern. Weitere Aktionen sind Ausblenden, Hervorheben, Scrollen und Fokussieren. MatMonkey klickt keine Schaltflächen an und schickt kein Formular ab.
+
+**Rückgängig** im offenen Dialog nimmt die letzte Anwendung auf dieser Seite zurück, soweit die Elemente noch vorhanden und unverändert sind. Eine Website kann Eingaben sofort speichern. Solche serverseitigen Folgen kann MatMonkey nicht zurücknehmen.
+
+## Fragen und einfache Skriptentwürfe
+
+- Unter **KI** kannst du im Popup auch eine Frage stellen oder mit **Skript entwerfen** einen einfachen Entwurf zum Ausblenden oder Hervorheben von Elementen anlegen.
 - Der Server erhält die Website-Adresse ohne Pfad. Markierter Text oder Seitentext, Seitentitel und Hinweise auf HTML-Elemente werden nur mit deiner Freigabe erfasst. Du kannst den Text vor der Übermittlung bearbeiten. Auch eine Überschrift oder eine Element-ID kann persönliche Daten enthalten.
 - **Vollständige Anweisung anzeigen** sendet die Angaben zur Vorschau an deinen Server. Mit **Starten** löst du den Modellaufruf aus. Halte das Popup bis zur Antwort offen. Prüfe neue Entwürfe im Web, bevor du sie aktivierst.
 - Bei gespeicherten KI-Aktionen muss der Server den Seitenkontext für dieses Skript erlauben. Für jeden automatischen Lauf bleibt der Zugriff aus, bis du zusätzlich im Popup **Seitentext bei jedem Laden an die KI senden** auswählst und die Automatik freigibst. Diese Freigabe gilt für den gesamten eingestellten Pfadbereich. Zum Ändern beende die Automatik und erteile die Freigabe erneut. Jeder Aufruf kann Kosten verursachen.

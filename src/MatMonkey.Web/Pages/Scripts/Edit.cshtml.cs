@@ -10,13 +10,20 @@ public class EditModel(NpgsqlDataSource db) : PageModel
     [BindProperty]
     public Script Input { get; set; } = new();
 
-    public async Task<IActionResult> OnGetAsync(long? id, string? origin, string? template, CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(long? id, string? origin, string? template, bool copyAsTemplate, CancellationToken ct)
     {
         if (id.HasValue)
         {
             var script = await Business.Scripts.GetAsync(db, User, id.Value, ct);
             if (script is null) return NotFound();
             Input = script;
+            if (copyAsTemplate && script.Kind == "tool")
+            {
+                Input.Id = 0;
+                Input.Revision = 0;
+                Input.Enabled = false;
+                Input.Name = "Kopie · " + script.Name[..Math.Min(72, script.Name.Length)];
+            }
         }
         else
         {
@@ -25,6 +32,7 @@ public class EditModel(NpgsqlDataSource db) : PageModel
                 var copy = Store.Copy(User, template);
                 if (copy is null) return NotFound();
                 Input = copy;
+                if (template == "kleinanzeigen") Input.Origin = "https://www.kleinanzeigen.de";
             }
             if (origin != null)
             {

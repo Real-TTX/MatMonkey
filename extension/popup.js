@@ -96,12 +96,13 @@ function renderCatalog() {
     byId('scripts').replaceChildren();
     for (const script of scripts) {
         const row = byId('row').content.cloneNode(true);
+        const tool = script.kind === 'tool';
         const ai = script.kind === 'ai';
         const mode = script.trigger === 'manual' ? 'Manuell' : script.approval ? 'Automatisch' : 'Automatik aus';
-        row.querySelector('use').setAttribute('href', ai ? '#mat-i-sparkles' : '#mat-i-code');
+        row.querySelector('use').setAttribute('href', tool ? '#mat-i-layers' : ai ? '#mat-i-sparkles' : '#mat-i-code');
         row.querySelector('.mat-item__title').textContent = script.name;
-        row.querySelector('.mat-item__text').textContent = (ai ? 'KI' : 'JavaScript') + ' · ' + mode;
-        row.querySelector('button').onclick = () => openReview(script);
+        row.querySelector('.mat-item__text').textContent = tool ? 'Erweiterung · Dialog öffnen' : (ai ? 'KI' : 'JavaScript') + ' · ' + mode;
+        row.querySelector('button').onclick = () => tool ? dialog('saved', script.hash) : openReview(script);
         byId('scripts').append(row);
     }
     byId('empty').textContent = !state.page ? 'Auf dieser Seite sind Skripte gesperrt.' :
@@ -209,6 +210,8 @@ async function refresh() {
         return;
     }
     show('ask', state.page);
+    show('ai-tools', state.page);
+    show('new-tool', state.page);
     show('unsupported', !state.page);
     show('new', state.page);
     show('permission', !state.canRun && state.scripts.some(s => s.kind === 'js'));
@@ -237,6 +240,11 @@ function stop(id) {
 }
 
 byId('server').oninput = devicesLink;
+function dialog(mode, hash) {
+    busy(() => send('dialog', { mode, hash }), 'Dialog wird geöffnet …');
+}
+byId('new-tool').onclick = byId('create').onclick = () => dialog('create');
+byId('once').onclick = () => dialog('once');
 byId('pair').onsubmit = event => {
     event.preventDefault();
     busy(async () => {

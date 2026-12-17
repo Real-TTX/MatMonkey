@@ -3,7 +3,7 @@
     ViewData["Title"] = "Skript-Store";
     ViewData["Icon"] = "store";
     ViewData["PageSub"] = "Öffne eine Vorlage, prüfe den Inhalt und wähle deine Website. Jede Kopie gehört nur dir.";
-    var toolbar = new Toolbar("Vorlage suchen", new() { [""] = "Alle Kategorien", ["Lesen"] = "Lesen", ["Navigation"] = "Navigation", ["Entwicklung"] = "Entwicklung", ["KI"] = "KI" },
+    var toolbar = new Toolbar("Vorlage suchen", new() { [""] = "Alle Kategorien", ["Erweiterungen"] = "Erweiterungen", ["Lesen"] = "Lesen", ["Navigation"] = "Navigation", ["Entwicklung"] = "Entwicklung", ["KI"] = "KI" },
         new() { [""] = "Empfehlungen", ["name"] = "Name" });
     var items = Business.Store.List(User, Request.Query["q"], Request.Query["filter"], Request.Query["sort"]).ToArray();
 }

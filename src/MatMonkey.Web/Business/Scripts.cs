@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using MatMonkey.Web.Ai;
 using Npgsql;
 
 namespace MatMonkey.Web.Business;
@@ -46,8 +47,19 @@ public static class Scripts
         if (script.Path is not { Length: > 0 and <= 500 } || script.Path[0] != '/' ||
             script.Path.Any(c => char.IsControl(c) || c is '?' or '#' or '\\' or '*'))
             throw new ArgumentException("Der Pfad muss mit / beginnen. Verwende keine Platzhalter, Parameter oder Anker.");
-        if (script.Kind is not ("js" or "ai") || script.Trigger is not ("manual" or "load"))
+        if (script.Kind is not ("js" or "ai" or "tool") || script.Trigger is not ("manual" or "load"))
             throw new ArgumentException("Wähle einen gültigen Typ und Auslöser.");
+        if (script.Kind == "tool")
+        {
+            if (script.Trigger != "manual")
+                throw new ArgumentException("Erweiterungen mit Vorschau werden im Browser manuell gestartet.");
+            if (string.IsNullOrWhiteSpace(script.Code) || script.Code.Length > 40000)
+                throw new ArgumentException("Die Erweiterung braucht 1 bis 40.000 Zeichen.");
+            try { ToolPlan.Parse(script.Code); }
+            catch (AiException ex) { throw new ArgumentException(ex.Message, ex); }
+            script.AllowContext = false;
+            return;
+        }
         if (string.IsNullOrWhiteSpace(script.Code) || script.Code.Contains('\0') ||
             script.Code.Length > (script.Kind == "js" ? 100000 : 2000))
             throw new ArgumentException(script.Kind == "ai"
@@ -94,7 +106,7 @@ public static class Scripts
         {
             "enabled" => all.Where(s => s.Enabled),
             "disabled" => all.Where(s => !s.Enabled),
-            "ai" or "js" => all.Where(s => s.Kind == filter),
+            "ai" or "js" or "tool" => all.Where(s => s.Kind == filter),
             "load" or "manual" => all.Where(s => s.Trigger == filter),
             _ => all
         };
@@ -162,6 +174,16 @@ public static class Scripts
 
     private static InvalidOperationException Conflict() =>
         new("Das Skript wurde inzwischen geändert oder gelöscht. Lade es erneut, bevor du fortfährst.");
+
+    internal static Task<long> ToolDraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, string code,
+        long runId, CancellationToken ct)
+    {
+        Library.Owner(user);
+        return WriteAsync(db, user, new Script
+        {
+            Name = ToolPlan.Parse(code).Name, Kind = "tool", Origin = origin, Code = code
+        }, runId, ct);
+    }
 
     public static Task<long> DraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, string? effect,
         string? selector, long runId, CancellationToken ct)

@@ -77,6 +77,7 @@ test('resync revokes changed scripts and releases host permissions', async () =>
     const script = { id: 1, revision: 1, name: 'Test', kind: 'js', code: '1+1', origin, path: '/', trigger: 'load', allowContext: false };
     reply = () => Response.json([script]);
     const [approved] = await synchronize(device);
+    assert.equal(calls.at(-1).headers['X-MatMonkey-Tools'], '1');
     await updateApprovals(device, () => [{ id: 1, origin, hash: approved.hash }]);
     await synchronize(device);
     assert.equal((await settings()).approvals.length, 1);

@@ -23,6 +23,12 @@ Unter **Verwaltung → Verbindungen** sehen Administratoren die aktiven Verbindu
 
 Nutze bei Zugriff über das Netzwerk HTTPS. Terminiert ein Reverse Proxy TLS, muss er den ursprünglichen Host beibehalten, `X-Forwarded-Proto` setzen und die Clientadresse als letzten Wert in `X-Forwarded-For` eintragen. Trage die IP-Adresse des direkt vorgeschalteten Proxys unter `TrustedProxies` ein, mehrere Adressen durch Kommas getrennt. Standardmäßig vertraut MatMonkey nur Loopback. Einzelheiten stehen in der [ASP.NET-Core-Dokumentation zu Proxys](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0).
 
+### MatAi in MatDock
+
+Für einen eigenständigen Stack kann der Betreiber die vom Mattiverse-Broker ausgegebenen Werte verschlüsselt importieren. Übergib das aufgelöste JSON-Objekt mit `MATAI_URL`, `MATAI_KEY` und optional `MATAI_MODEL` über eine geschützte Pipe an `docker compose run --rm -T --no-deps web bind-matai`. Der Befehl erwartet den für MatMonkey ausgestellten Dienstschlüssel. Der Plattformschlüssel von MatAi bleibt beim Broker. Vermeide Klartextdateien, Protokolle und Shell-Argumente mit Schlüsseln.
+
+Der Befehl schreibt in den Tresor im Datenvolume. Starte den Webdienst danach neu. Hat der Betreiber Werte über die Serverkonfiguration gesetzt, haben diese als Gruppe Vorrang. Die Verbindungsübersicht zeigt die Adresse und die Quelle „Durch Variablen“. Unter **KI-Profile** kannst du **MatAi verwenden** wählen. Wenn der Broker den Schlüssel erneuert, muss der eigenständige Stack die neuen Werte wieder importieren.
+
 ## Anmeldung und Abmeldung
 
 Registriere MatMonkey in MatIdentity als OpenID-Connect-Client mit Authorization Code und PKCE. Lege die Rollen `admin` und `member` an. Folgende Pfade beziehen sich auf die Adresse deiner Installation.

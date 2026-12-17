@@ -2,11 +2,11 @@
 
 # MatMonkey
 
-Mit MatMonkey verwaltest du Userskripte auf deinem eigenen Server. Die Browsererweiterung führt sie manuell oder beim Laden einer freigegebenen Website aus. Optional kannst du mit KI ausgewählten Text bearbeiten oder einen Skriptentwurf für die aktuelle Seite anlegen.
+Mit MatMonkey verwaltest du Userskripte auf deinem eigenen Server. Die Browsererweiterung führt sie manuell oder beim Laden einer freigegebenen Website aus. Mit KI kannst du außerdem einmalige Aktionen planen und eigene Dialoge für wiederkehrende Aufgaben erstellen.
 
 **[Erweiterung herunterladen (ZIP)](https://github.com/Real-TTX/MatMonkey/releases/latest/download/MatMonkey.zip)** · [Installationsanleitung für Chrome und Edge](docs/extension.md) · [Lokaler Installationsassistent](http://localhost:8097/Install)
 
-![Der Skript-Store mit acht Vorlagen](docs/store.png)
+![Vorlagen im Skript-Store](docs/store.png)
 
 ## In wenigen Minuten zum ersten Skript
 
@@ -24,6 +24,12 @@ docker compose -f docker-compose.local.yml up -d --build
 4. Öffne im **Skript-Store** die Vorlage **Externe Links**. Gib eine Website wie `https://example.org` ein, prüfe den Quelltext, aktiviere und speichere das Skript. Öffne die Website und starte das Skript im Popup. Ein Pfeil markiert jeden externen Link.
 
 Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der aktuellen Website. Die Freigabe automatischer Skripte gilt nur für die geprüfte Fassung. Nach einer Änderung musst du sie erneut bestätigen. Die Skripte laufen in der isolierten Umgebung der User Scripts API. Der erste Stand unterstützt JavaScript ohne spezielle GM-APIs, externe Abhängigkeiten oder Userscript-Metadatenblöcke.
+
+## Mit KI auf einer Website arbeiten
+
+Öffne auf der Zielseite **MatMonkey → KI**. Unter **Einmalige Aktion** kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**. Mit **Erweiterung erstellen** baust du stattdessen einen wiederverwendbaren Dialog innerhalb von MatMonkey. Den Entwurf prüfst und aktivierst du im Web.
+
+Im **Skript-Store** findest du den [Kleinanzeigen-Anzeigenmanager](docs/extension.md#kleinanzeigen-anzeigenmanager). Er kann aus Notizen und bis zu drei Fotos Titel, Beschreibung und einen geschätzten Preis vorschlagen. Du wählst einen Schlusstext, kontrollierst die Zielfelder und überträgst die Angaben. Die Veröffentlichung bleibt bei dir.
 
 ## Docker-Stacks
 
@@ -47,7 +53,7 @@ docker compose exec -T db pg_dump -U matmonkey -d matmonkey -Fc --exclude-table-
 
 - **[Browsererweiterung](docs/extension.md)** – Manifest V3, Kopplung, Synchronisation, Zugriff je Website und automatische Aktionen. Server und Erweiterung müssen für die Ausführung verbunden sein.
 - **[KI](docs/ai.md)** – Gemeinsame Profile für Mistral, OpenAI, DeepSeek, OpenRouter, ChatGPT oder den eigenen Server. MatAi ist als Relay optional. Jeder Nutzer hat eigene Budgets und einen eigenen Verlauf. Die Geräteanmeldung bei ChatGPT hängt vom verwendeten Codex-Protokoll ab.
-- **Skriptentwürfe** – Die KI darf Elemente über einfache CSS-Selektoren ausblenden oder hervorheben. Der Server prüft den Vorschlag und erzeugt daraus einen inaktiven Entwurf. Seitentext geht nur nach Freigabe an den Anbieter.
+- **[KI-Erweiterungen](docs/ai.md#eigene-erweiterungen)** – Dialoge mit Text- und Zahlenfeldern, optionalen KI-Vorschlägen und geprüften Aktionen zum Ausfüllen, Hervorheben, Ausblenden, Scrollen und Fokussieren. Seitentext und Formularstruktur gibst du getrennt frei.
 - **[Mattiverse](docs/platform.md)** – MatPlatform 2.4.0, MatIdentity, MatSMTP und Zustand über `/api`. Ohne externe Dienste steht der lokale Administrator zur Verfügung.
 - **Web-App** – ASP.NET Core 10, Razor Pages und MatUi 0.12.0 aus [MatDesign](https://github.com/Real-TTX/MatDesign). Die Verwaltung ist unter HTTPS oder auf localhost als PWA installierbar. Der Offline-Modus zeigt den Verbindungsstatus und lädt die Seite nach Wiederverbindung neu. Private Daten werden nicht im Offline-Cache gespeichert.
 

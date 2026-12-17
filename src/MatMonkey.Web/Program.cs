@@ -19,6 +19,20 @@ builder.Services.AddMonkeyAi();
 builder.Services.AddDeviceLimits();
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 2 * 1024 * 1024);
 var app = builder.Build();
+if (args.Contains("bind-matai", StringComparer.Ordinal))
+{
+    try
+    {
+        await app.Services.GetRequiredService<MatAiBinding>().InstallAsync(await Console.In.ReadToEndAsync());
+        Console.WriteLine("MatAi-Verbindung verschlüsselt gespeichert.");
+    }
+    catch (Exception)
+    {
+        Console.Error.WriteLine("MatAi-Verbindung konnte nicht gespeichert werden. Prüfe die Mattiverse-Werte und den Tresor.");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
 app.UseForwardedHeaders();
 app.UseExceptionHandler(error => error.Run(async http =>
 {

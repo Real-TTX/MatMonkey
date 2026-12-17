@@ -1,0 +1,74 @@
+@model MatMonkey.Web.Business.Script
+<div id="tool-editor" class="mat-stack" hidden>
+    <section class="mat-card">
+        <div class="mat-card__head">
+            <h2 class="mat-card__title">Dein Dialog</h2>
+            @if (Model is { Id: > 0, Kind: "tool" })
+            {
+                <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Scripts/Edit?id=@Model.Id&amp;copyAsTemplate=true" target="_blank" rel="noopener">
+                    @Ui.Icon("copy")<span>Vorlage kopieren</span>
+                </a>
+            }
+        </div>
+        <div class="mat-card__body mat-stack">
+            <p class="mat-muted">Diese Felder erscheinen in der Browsererweiterung. Vorgaben gelten bei jedem Start. Gib persönliche Daten erst beim Ausfüllen ein.</p>
+            <div id="tool-fields" class="mat-stack"></div>
+            <div class="mat-btn-row">
+                <button id="add-field" type="button" class="mat-btn mat-btn--secondary">@Ui.Icon("plus")<span>Feld hinzufügen</span></button>
+            </div>
+            <div class="mat-field">
+                <label for="tool-prompt" class="mat-label">Anweisung für die KI</label>
+                <textarea id="tool-prompt" class="mat-textarea" rows="4" maxlength="2000" placeholder="Erkenne das Produkt auf den Fotos und schlage einen Titel vor."></textarea>
+                <span class="mat-hint">Die KI erhält deine Eingaben und ausgewählten Fotos erst nach Freigabe im Dialog.</span>
+            </div>
+        </div>
+    </section>
+    <section class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">Aktionen auf der Website</h2></div>
+        <div class="mat-card__body mat-stack">
+            <p class="mat-muted">Als Ziel genügt die Beschriftung eines Feldes, etwa „Preis“. Für andere Elemente kannst du einen einfachen CSS-Selektor wie <code>main .titel</code> verwenden.</p>
+            <div id="tool-steps" class="mat-stack"></div>
+            <div class="mat-btn-row">
+                <button id="add-step" type="button" class="mat-btn mat-btn--secondary">@Ui.Icon("plus")<span>Aktion hinzufügen</span></button>
+            </div>
+        </div>
+    </section>
+    <section class="mat-card" id="suffix-options">
+        <div class="mat-card__head"><h2 class="mat-card__title">Optionaler Schlusstext</h2></div>
+        <div class="mat-card__body mat-form__grid">
+            <div class="mat-field">
+                <label for="suffix-field" class="mat-label">An Feld anhängen</label>
+                <select id="suffix-field" class="mat-select"></select>
+            </div>
+            <div class="mat-field">
+                <label for="suffix" class="mat-label">Text</label>
+                <textarea id="suffix" class="mat-textarea" rows="3" maxlength="2000"></textarea>
+                <span class="mat-hint">Du entscheidest bei jeder Ausführung, ob der Text angefügt wird.</span>
+            </div>
+        </div>
+    </section>
+</div>
+<template id="tool-field">
+    <div class="plan-row">
+        <label class="mat-field"><span class="mat-label">Beschriftung</span><input class="mat-input" maxlength="80" data-label-text placeholder="Titel" /></label>
+        <label class="mat-field"><span class="mat-label">Typ</span><select class="mat-select" data-type>
+            <option value="text">Text</option><option value="textarea">Mehrzeilig</option><option value="number">Zahl</option>
+        </select></label>
+        <label class="mat-field"><span class="mat-label">Vorgabe</span><textarea rows="1" class="mat-textarea" data-value maxlength="3000"></textarea></label>
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-remove aria-label="Feld entfernen">@Ui.Icon("trash")</button>
+    </div>
+</template>
+<template id="tool-step">
+    <div class="plan-row">
+        <label class="mat-field"><span class="mat-label">Aktion</span><select class="mat-select" data-effect>
+            <option value="fill">Ausfüllen</option><option value="highlight">Hervorheben</option><option value="hide">Ausblenden</option>
+            <option value="scroll">Hinscrollen</option><option value="focus">Fokussieren</option>
+        </select></label>
+        <label class="mat-field"><span class="mat-label">Ziel auf der Website</span><input class="mat-input" maxlength="150" data-target placeholder="Titel" /></label>
+        <div class="mat-stack" data-fill>
+            <label class="mat-field"><span class="mat-label">Inhalt aus</span><select class="mat-select" data-field></select></label>
+            <label class="mat-field"><span class="mat-label">Fester Text</span><textarea rows="2" class="mat-textarea" data-value maxlength="3000"></textarea></label>
+        </div>
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-remove aria-label="Aktion entfernen">@Ui.Icon("trash")</button>
+    </div>
+</template>

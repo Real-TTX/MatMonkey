@@ -70,10 +70,23 @@ public sealed class LibraryTests
                 INSERT INTO "Users" VALUES (1), (2);
                 """);
             await Library.InitializeAsync(db);
+            // An existing 0.1.8 database still has the two-kind check.
+            await ExecuteAsync(db, """
+                ALTER TABLE "Scripts" DROP CONSTRAINT "ScriptsKind",
+                    ADD CONSTRAINT "Scripts_Kind_check" CHECK ("Kind" IN ('js', 'ai'));
+                """);
+            await Library.InitializeAsync(db);
             await Library.InitializeAsync(db);
             var user = Member(1);
             var other = Member(2);
             var ct = CancellationToken.None;
+            var manager = Store.Copy(user, "kleinanzeigen")!;
+            manager.Origin = "https://www.kleinanzeigen.de";
+            manager.Id = await Scripts.SaveAsync(db, user, manager, ct);
+            Assert.Equal("tool", (await Scripts.GetAsync(db, user, manager.Id, ct))!.Kind);
+            manager.Trigger = "load";
+            await Assert.ThrowsAsync<ArgumentException>(() => Scripts.SaveAsync(db, user, manager, ct));
+            await Scripts.DeleteAsync(db, user, manager.Id, 1, ct);
 
             var code = await Devices.StartAsync(db, user, ct);
             var tokens = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => Devices.PairAsync(db, code, $"Browser {i}", ct)));

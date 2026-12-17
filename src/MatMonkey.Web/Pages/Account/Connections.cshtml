@@ -17,6 +17,9 @@
     </div>
     <div class="mat-tabpanel" role="tabpanel" id="panel-platform" aria-labelledby="tab-platform" hidden="@Model.MailTab">
         <mat-connections />
+        <div class="mat-actions">
+            <a href="/Ai" class="mat-btn mat-btn--secondary">@Ui.Icon("sparkles")<span>KI-Verbindung wählen</span></a>
+        </div>
     </div>
     <div class="mat-tabpanel" role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden="@(!Model.MailTab)">
         <section class="mat-card">

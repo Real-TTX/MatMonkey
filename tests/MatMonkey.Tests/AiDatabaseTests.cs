@@ -3,11 +3,13 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MatMonkey.Web;
 using MatMonkey.Web.Ai;
 using MatMonkey.Web.Business;
 using MatPlatform;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -73,6 +75,12 @@ public sealed class AiDatabaseTests
             await Assert.ThrowsAsync<AiException>(() => AiProfiles.SaveAsync(sp, admin, imported.Id, "Same", "Eigener Server",
                 "https://other.invalid", "new", null, true, ct));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => AiProfiles.AllAsync(sp, user, ct));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => AiProfiles.UseRelayAsync(sp, user, ct));
+            await AiProfiles.UseRelayAsync(sp, admin, ct);
+            var retained = Assert.Single(await AiProfiles.AllAsync(sp, admin, ct));
+            Assert.Equal(imported.Id, retained.Id);
+            Assert.False(retained.Active);
+            Assert.Equal("mock-relay-key", (await AiProfiles.ActiveAsync(sp, user, ct)).Key);
 
             var id = await AiProfiles.SaveAsync(sp, admin, 0, "Test", "Mistral", AiProfiles.Templates["Mistral"].Address,
                 "test-model", "mock-direct-key", true, ct);
@@ -108,6 +116,8 @@ public sealed class AiDatabaseTests
             failed = await Assert.ThrowsAsync<AiException>(() => AiService.RunAsync(sp, user, "text", "Hello", null, false, ct));
             Assert.Equal(429, failed.StatusCode);
             Assert.Equal(2, api.Calls);
+            app.Configuration["Ai:MonthlyTokens"] = "1000000";
+            await CheckBrowserToolsAsync(sp, db, admin, user, api, ct);
             await AiProfiles.DeleteAsync(sp, admin, id, ct);
             Assert.Equal(imported.Id, (await AiProfiles.ActiveAsync(sp, user, ct)).Profile.Id);
             await AiProfiles.DeleteAsync(sp, admin, imported.Id, ct);
@@ -135,6 +145,66 @@ public sealed class AiDatabaseTests
         }
     }
 
+    private static async Task CheckBrowserToolsAsync(IServiceProvider sp, NpgsqlDataSource db, ClaimsPrincipal admin,
+        ClaimsPrincipal user, FakeProvider api, CancellationToken ct)
+    {
+        const string origin = "https://example.org";
+        const string answer = """{"text":"Inserat","tool":""" + ToolTests.Listing + "}";
+        var http = new DefaultHttpContext { RequestServices = sp, User = user };
+        http.Request.Scheme = "https";
+        http.Request.Host = new HostString("monkey.example.org");
+        async Task<JsonNode> Call(ExtensionApi.ActionRequest input, bool preview = false)
+        {
+            var output = await ExtensionApi.DispatchAsync(input, http, preview);
+            var response = Assert.IsAssignableFrom<IValueHttpResult>(output);
+            return JsonSerializer.SerializeToNode(response.Value, JsonSerializerOptions.Web)!;
+        }
+
+        var once = new ExtensionApi.ActionRequest("once", "Fülle das Inserat aus.", origin, "privat", false, null);
+        api.Answers.Enqueue(answer);
+        var one = await Call(once);
+        Assert.Equal("Inserat", one["tool"]!["name"]!.ToString());
+        Assert.Null(one["editUrl"]);
+        Assert.Empty((await Scripts.ListAsync(db, user, null, null, null, 1, ct)).Items);
+        var create = once with { Action = "create" };
+        api.Answers.Enqueue(answer);
+        var created = await Call(create);
+        var draft = Assert.Single((await Scripts.ListAsync(db, user, null, "tool", null, 1, ct)).Items);
+        Assert.False(draft.Enabled);
+        Assert.Equal($"https://monkey.example.org/Scripts/Edit?id={draft.Id}", created["editUrl"]!.ToString());
+        var entry = Assert.Single((await AiJournal.ListAsync(sp, user, null, "create", null, 1, ct)).Items);
+        Assert.True(entry.CanUndo);
+        await AiJournal.UndoAsync(sp, user, entry.Id, ct);
+        Assert.Null(await Scripts.GetAsync(db, user, draft.Id, ct));
+
+        var id = await Scripts.SaveAsync(db, user, new Script
+        {
+            Origin = origin, Kind = "tool", Code = ToolTests.Listing, Enabled = true, Name = "Inserat"
+        }, ct);
+        var assist = new ExtensionApi.ActionRequest("assist", "Farbe?", origin, "privat", true, id, 1,
+            new() { ["title"] = "Gitarre" }, [ToolTests.Photo]);
+        var count = api.Calls;
+        http.User = admin;
+        Assert.NotNull((await Call(assist))["error"]);
+        http.User = user;
+        Assert.NotNull((await Call(assist with { Origin = "https://other.invalid" }))["error"]);
+        Assert.NotNull((await Call(assist with { Revision = 2 }))["error"]);
+        Assert.NotNull((await Call(assist with { Revision = null }))["error"]);
+        await Assert.ThrowsAsync<AiException>(() => Call(assist with { Consent = false }));
+        var preview = (await Call(assist, true))["prompt"]!.ToString();
+        Assert.Contains("Gitarre", preview);
+        Assert.DoesNotContain("privat", preview);
+        Assert.DoesNotContain(ToolTests.Photo, preview);
+        Assert.Equal(count, api.Calls);
+        api.Answers.Enqueue("""{"text":"Schätzung","values":{"price":120}}""");
+        var proposal = await Call(assist);
+        Assert.Equal("120", proposal["values"]!["price"]!.ToString());
+        Assert.Equal(count + 1, api.Calls);
+        Assert.Contains("image_url", api.LastPrompt);
+        var log = Assert.Single((await AiJournal.ListAsync(sp, user, null, "assist", null, 1, ct)).Items);
+        Assert.DoesNotContain(ToolTests.Photo, JsonSerializer.Serialize(log));
+    }
+
     private static async Task ExecuteAsync(NpgsqlDataSource source, string sql)
     {
         await using var command = source.CreateCommand(sql);
@@ -145,6 +215,7 @@ public sealed class AiDatabaseTests
     {
         public int Calls { get; private set; }
         public string? LastPrompt { get; private set; }
+        public Queue<string> Answers { get; } = new();
         public int Refreshes { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -159,9 +230,13 @@ public sealed class AiDatabaseTests
                     Assert.Equal("mock-direct-key", token);
                     var doc = await request.Content!.ReadFromJsonAsync<JsonObject>(cancellationToken);
                     if (++Calls == 1) return Json(new { error = "max_tokens unsupported" }, HttpStatusCode.BadRequest);
-                    Assert.Equal(16000, (int)doc!["max_completion_tokens"]!);
-                    LastPrompt = doc["messages"]![0]!["content"] + "\n\n" + doc["messages"]![1]!["content"];
-                    var message = new { content = """{"effect":"hide","selector":".sidebar","text":"Hide sidebar"}""" };
+                    LastPrompt = doc!["messages"]![0]!["content"] + "\n\n" + doc["messages"]![1]!["content"];
+                    if (!Answers.TryDequeue(out var content))
+                    {
+                        Assert.Equal(16000, (int)doc!["max_completion_tokens"]!);
+                        content = """{"effect":"hide","selector":".sidebar","text":"Hide sidebar"}""";
+                    }
+                    var message = new { content };
                     return Json(new { choices = new[] { new { message } }, usage = new { total_tokens = 91 } });
                 case "/api/accounts/deviceauth/usercode":
                     return Json(new { device_auth_id = "private", user_code = "CODE-123", interval = 3 });

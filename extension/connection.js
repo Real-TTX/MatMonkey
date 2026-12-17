@@ -40,6 +40,7 @@ export async function request(device, endpoint, body) {
     }
     const streaming = endpoint === 'run';
     const headers = { Accept: streaming ? 'application/x-ndjson' : 'application/json' };
+    if (endpoint === 'scripts') headers['X-MatMonkey-Tools'] = '1';
     if (!pairing) headers.Authorization = 'Bearer ' + device.token;
     if (body) headers['Content-Type'] = 'application/json';
     let response;

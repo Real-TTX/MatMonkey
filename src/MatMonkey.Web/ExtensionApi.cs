@@ -13,7 +13,7 @@ internal static class ExtensionApi
 {
     internal sealed record PairRequest(string? Code, string? Name);
     internal sealed record ActionRequest(string? Action, string? Instruction, string? Origin, string? Context,
-        bool Consent, long? ScriptId, long? Revision = null);
+        bool Consent, long? ScriptId, long? Revision = null, Dictionary<string, string>? Values = null, string[]? Images = null);
 
     public static void AddDeviceLimits(this IServiceCollection services)
     {
@@ -62,9 +62,13 @@ internal static class ExtensionApi
             catch (ArgumentException ex) { return Error(400, ex.Message); }
         });
         paired.MapGet("/scripts", async (NpgsqlDataSource db, HttpContext http, CancellationToken ct) =>
-            Results.Ok((await Scripts.SyncAsync(db, http.User, ct)).Select(s =>
-                new { s.Id, s.Revision, s.Name, s.Origin, s.Path, s.Trigger, s.Kind, s.Code, s.AllowContext })))
-            .RequireRateLimiting("device-sync");
+        {
+            // Older clients reject the entire list when they encounter an unknown script kind.
+            var tools = http.Request.Headers["X-MatMonkey-Tools"] == "1";
+            var scripts = await Scripts.SyncAsync(db, http.User, ct);
+            return Results.Ok(scripts.Where(s => tools || s.Kind != "tool").Select(s =>
+                new { s.Id, s.Revision, s.Name, s.Origin, s.Path, s.Trigger, s.Kind, s.Code, s.AllowContext }));
+        }).RequireRateLimiting("device-sync");
 
         paired.MapPost("/disconnect", async (HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
         {
@@ -79,39 +83,60 @@ internal static class ExtensionApi
 
     private static IResult Error(int status, string message) => Results.Json(new { error = message }, statusCode: status);
 
-    private static async Task<IResult> DispatchAsync(ActionRequest input, HttpContext http, bool preview)
+    internal static async Task<IResult> DispatchAsync(ActionRequest input, HttpContext http, bool preview)
     {
         var ct = http.RequestAborted;
         var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
         var origin = Scripts.ValidateOrigin(input.Origin);
-        string? instruction = input.Instruction, action = input.Action;
+        var instruction = input.Instruction ?? "";
+        var action = input.Action;
         bool consent = input.Consent;
+        ToolInput? tool = null;
+        if (action == "assist" && input.ScriptId == null)
+            return Error(400, "Wähle eine gespeicherte Erweiterung für die KI-Vorschläge.");
+        if (action != "assist" && (input.Values?.Count > 0 || input.Images?.Length > 0))
+            return Error(400, "Feldwerte und Bilder sind nur bei KI-Vorschlägen für eine Erweiterung erlaubt.");
         if (input.ScriptId is long id)
         {
             var script = await Scripts.GetAsync(db, http.User, id, ct);
-            if (script is not { Enabled: true, Kind: "ai" } || script.Origin != origin)
+            if (script is not { Enabled: true } || script.Origin != origin || script.Kind != (action == "assist" ? "tool" : "ai"))
                 return Error(403, "Diese Aktion ist für die Website nicht freigegeben.");
-            if (input.Revision.HasValue && input.Revision != script.Revision)
+            if ((input.Revision.HasValue || action == "assist") && input.Revision != script.Revision)
                 return Error(409, "Die Aktion hat sich geändert. Bitte synchronisiere deine Skripte.");
-            instruction = script.Code;
-            consent &= script.AllowContext;
-            action = "text";
+            if (action == "assist")
+            {
+                tool = ToolInput.Prepare(ToolPlan.Parse(script.Code), input.Values, input.Images, consent);
+            }
+            else
+            {
+                instruction = script.Code;
+                consent &= script.AllowContext;
+                action = "text";
+            }
         }
-        if (instruction is not { Length: > 0 and <= 2000 } || input.Context?.Length > 12000 || action is not ("script" or "text"))
+        var maxLength = action is "create" or "once" ? 6000 : 2000;
+        if (instruction.Length > maxLength || (action != "assist" && string.IsNullOrWhiteSpace(instruction)) ||
+            input.Context?.Length > 12000 || action is not ("script" or "text" or "create" or "once" or "assist"))
             return Error(400, "Prüfe die Aktion, die Anweisung und die Länge der Auswahl.");
-        var context = consent ? input.Context : null;
+        var context = consent && tool == null ? input.Context : null;
         if (preview)
         {
-            var prompt = await AiService.PreviewAsync(http.RequestServices, http.User, action, instruction, context, consent, ct);
-            return Results.Ok(new { prompt });
+            var prepared = await AiService.PrepareAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool);
+            return Results.Ok(new { prompt = prepared.FullText });
         }
 
         async Task<object> ExecuteAsync()
         {
-            var result = await AiService.RunAsync(http.RequestServices, http.User, action, instruction, context, consent, ct);
+            var result = await AiService.RunAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool);
             if (action == "text") return new { result.Text };
-            var draft = await Scripts.DraftAsync(db, http.User, origin, result.Effect, result.Selector, result.RunId, ct);
-            return new { result.Text, editUrl = $"{http.Request.Scheme}://{http.Request.Host}/Scripts/Edit?id={draft}" };
+            if (action == "once") return new { result.Text, result.Tool };
+            if (action == "assist") return new { result.Text, result.Values };
+            var draft = action == "create"
+                ? await Scripts.ToolDraftAsync(db, http.User, origin, result.Tool!.ToJson(), result.RunId, ct)
+                : await Scripts.DraftAsync(db, http.User, origin, result.Effect, result.Selector, result.RunId, ct);
+            var editUrl = $"{http.Request.Scheme}://{http.Request.Host}/Scripts/Edit?id={draft}";
+            if (action == "create") return new { result.Text, result.Tool, editUrl };
+            return new { result.Text, editUrl };
         }
 
         if (!http.Request.Headers.Accept.Contains("application/x-ndjson"))

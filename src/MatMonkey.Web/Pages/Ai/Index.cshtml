@@ -3,12 +3,32 @@
 @{
     ViewData["Title"] = "KI-Profile";
     ViewData["Icon"] = "sparkles";
-    ViewData["PageSub"] = "Das aktive Profil verarbeitet die Aufträge aller verbundenen Browser.";
+    ViewData["PageSub"] = "Die aktive Verbindung verarbeitet die Aufträge aller verbundenen Browser.";
     var toolbar = new Toolbar("Name, Anbieter oder Modell", new() { [""] = "Alle Profile", ["active"] = "Aktiv", ["inactive"] = "Inaktiv" },
         new() { ["name"] = "Name", ["provider"] = "Anbieter", ["new"] = "Neueste zuerst" });
 }
 <partial name="_Tabs" model="@("Index")" />
 <div class="mat-list">
+    @if (Model.RelayModel != null)
+    {
+        <section class="mat-card">
+            <div class="mat-card__head">
+                <h2 class="mat-card__title">MatAi über Mattiverse</h2>
+                <span class="mat-pill @(Model.UsesRelay ? "mat-pill--ok" : "mat-pill--plain")">@(Model.UsesRelay ? "Aktiv" : "Verbunden")</span>
+            </div>
+            <div class="mat-card__body mat-stack">
+                <p>Modell <code>@Model.RelayModel</code> · <a href="/Account/Connections">Verbindungen anzeigen</a></p>
+                @if (!Model.UsesRelay)
+                {
+                    <form method="post" asp-page-handler="Relay">
+                        <button type="submit" class="mat-btn mat-btn--secondary" data-confirm="MatAi für alle Nutzer aktivieren? Das bisherige Profil bleibt gespeichert.">
+                            @Ui.Icon("plug")<span>MatAi verwenden</span>
+                        </button>
+                    </form>
+                }
+            </div>
+        </section>
+    }
     <partial name="_Toolbar" model="toolbar" />
     @if (Model.Profiles.Items.Count == 0)
     {
@@ -16,8 +36,8 @@
             <span class="mat-empty__icon">@Ui.Icon("plug")</span>
             @if (Model.Empty)
             {
-                <div class="mat-empty__title">@(Model.Relay ? "MatAi ist verbunden" : "Erstes Profil anlegen")</div>
-                <p>@(Model.Relay ? "Das erste eigene Profil übernimmt automatisch alle neuen Aufträge." :
+                <div class="mat-empty__title">@(Model.UsesRelay ? "Keine eigenen Profile" : "Erstes Profil anlegen")</div>
+                <p>@(Model.UsesRelay ? "Das erste eigene Profil übernimmt automatisch alle neuen Aufträge." :
                     "Wähle einen KI-Anbieter oder verbinde deinen eigenen Server. Das erste Profil wird automatisch aktiv.")</p>
                 <a class="mat-btn mat-btn--primary" asp-page="Edit">@Ui.Icon("plus")<span>Profil anlegen</span></a>
             }

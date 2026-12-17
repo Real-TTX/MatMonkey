@@ -36,7 +36,8 @@ export async function review(script) {
     const { id, revision, name, origin, path, kind, trigger, code, allowContext } = script;
     if (!Number.isSafeInteger(id) || id < 1 || typeof name !== 'string' ||
         !webPage(origin) || webPage(origin).origin !== origin ||
-        typeof path !== 'string' || !path.startsWith('/') || /[?#*\\]/.test(path) || !['js', 'ai'].includes(kind) ||
+        typeof path !== 'string' || !path.startsWith('/') || /[?#*\\]/.test(path) || !['js', 'ai', 'tool'].includes(kind) ||
+        (kind === 'tool' && (trigger !== 'manual' || !Number.isSafeInteger(revision) || revision < 1 || code?.length > 40000)) ||
         !['manual', 'load'].includes(trigger) || typeof code !== 'string' || !code.trim() ||
         typeof allowContext !== 'boolean') throw new Error('Ungültiges Skript vom Server.');
     const data = JSON.stringify([id, revision, name, origin, path, kind, trigger, code, allowContext]);

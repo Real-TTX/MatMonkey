@@ -24,7 +24,7 @@ public static class Library
                 "Name" varchar(100) NOT NULL,
                 "Origin" varchar(300) NOT NULL,
                 "Path" varchar(500) NOT NULL,
-                "Kind" varchar(10) NOT NULL CHECK ("Kind" IN ('js', 'ai')),
+                "Kind" varchar(10) NOT NULL CONSTRAINT "ScriptsKind" CHECK ("Kind" IN ('js', 'ai', 'tool')),
                 "Trigger" varchar(10) NOT NULL CHECK ("Trigger" IN ('manual', 'load')),
                 "Enabled" boolean NOT NULL,
                 "AllowContext" boolean NOT NULL,
@@ -36,6 +36,14 @@ public static class Library
                 "UpdateDate" timestamptz NOT NULL DEFAULT now(),
                 "UpdateUserId" bigint NOT NULL
             );
+            DO $upgrade$
+            BEGIN
+                IF EXISTS (SELECT FROM pg_constraint WHERE conrelid='"Scripts"'::regclass
+                           AND conname='Scripts_Kind_check') THEN
+                    ALTER TABLE "Scripts" DROP CONSTRAINT "Scripts_Kind_check",
+                        ADD CONSTRAINT "ScriptsKind" CHECK ("Kind" IN ('js','ai','tool'));
+                END IF;
+            END $upgrade$;
             CREATE INDEX IF NOT EXISTS "ScriptsByOwner" ON "Scripts" ("OwnerId","Enabled");
             CREATE TABLE IF NOT EXISTS "Devices" (
                 "Id" bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

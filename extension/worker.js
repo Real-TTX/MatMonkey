@@ -53,6 +53,26 @@ async function handle(message) {
         throw new Error('Die Seite hat sich geändert. Bitte erneut öffnen.');
     }
     if (type === 'context') return (await inspect(tabId, page, true)).context;
+    if (type === 'dialog' && ['once', 'create', 'saved'].includes(message.mode)) {
+        const { documentId } = await inspect(tabId, page);
+        const ticket = crypto.randomUUID();
+        const key = 'dialog-' + ticket;
+        // The popup closes as soon as the tool gains focus. Hand the new window
+        // a single-use reference, never a URL containing page data or access keys.
+        await session.set({ [key]: {
+            tabId, page, documentId, mode: message.mode, hash: message.hash, expires: Date.now() + 30000
+        } });
+        try {
+            await assertConnected(device);
+            await chrome.windows.create({
+                url: chrome.runtime.getURL('tool.html#' + ticket), type: 'popup', width: 780, height: 840
+            });
+        } catch (error) {
+            await session.remove(key);
+            throw error;
+        }
+        return;
+    }
 
     let script;
     if (message.hash) {

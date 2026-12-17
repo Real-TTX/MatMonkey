@@ -53,7 +53,7 @@
           <div class="mat-toolbar" role="group" aria-label="Skriptliste" id="tools">
             <input id="search" class="mat-input mat-input--sm" type="search" placeholder="Suchen" aria-label="Suchen">
             <select id="filter" class="mat-select mat-select--sm" aria-label="Nach Typ filtern">
-              <option value="">Alle</option><option value="js">JavaScript</option><option value="ai">KI</option>
+              <option value="">Alle</option><option value="tool">Erweiterungen</option><option value="js">JavaScript</option><option value="ai">KI</option>
             </select>
             <select id="sort" class="mat-select mat-select--sm" aria-label="Sortieren">
               <option value="1">A – Z</option><option value="-1">Z – A</option>
@@ -62,8 +62,9 @@
           <ul class="mat-itemlist" id="scripts"></ul>
           <div id="empty" class="mat-muted"></div>
           <div class="mat-btn-row mat-btn-row--plain">
-            <a id="new" class="mat-btn mat-btn--primary" target="_blank" rel="noopener noreferrer"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-plus"></use></svg>Neues Skript</a>
-            <a id="manage" class="mat-btn mat-btn--secondary" target="_blank" rel="noopener noreferrer">Verwalten</a>
+            <a id="new" class="mat-btn mat-btn--primary mat-btn--sm" target="_blank" rel="noopener noreferrer"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-plus"></use></svg>Neues Skript</a>
+            <button id="new-tool" class="mat-btn mat-btn--secondary mat-btn--sm" type="button"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-sparkles"></use></svg>Mit KI erstellen</button>
+            <a id="manage" class="mat-btn mat-btn--secondary mat-btn--sm" target="_blank" rel="noopener noreferrer">Verwalten</a>
           </div>
           <div id="results" class="mat-stack mat-stack--sm" aria-live="polite"></div>
         </div>
@@ -95,6 +96,22 @@
 
       <section id="ai" class="mat-tabpanel mat-stack" role="tabpanel" aria-labelledby="ai-tab" hidden>
         <p id="unsupported" class="mat-muted">Öffne eine andere Website, um KI-Aktionen auszuführen.</p>
+        <ul class="mat-itemlist" id="ai-tools">
+          <li class="mat-item">
+            <button class="mat-item__main" id="create" type="button">
+              <span class="mat-item__tile mat-item__tile--accent"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-layers"></use></svg></span>
+              <span class="mat-item__body"><span class="mat-item__title">Erweiterung erstellen</span><span class="mat-item__text">Eigener Dialog mit Feldern, KI und Aktionen</span></span>
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-chevron-right"></use></svg>
+            </button>
+          </li>
+          <li class="mat-item">
+            <button class="mat-item__main" id="once" type="button">
+              <span class="mat-item__tile mat-item__tile--accent"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-play"></use></svg></span>
+              <span class="mat-item__body"><span class="mat-item__title">Einmalige Aktion</span><span class="mat-item__text">Änderungen an dieser Seite vorab prüfen</span></span>
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-chevron-right"></use></svg>
+            </button>
+          </li>
+        </ul>
         <form id="ask" class="mat-stack">
           <div class="mat-field">
             <label class="mat-label" for="action">Aktion</label>
