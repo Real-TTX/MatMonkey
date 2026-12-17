@@ -30,6 +30,18 @@ public sealed class AiTests
     }
 
     [Theory]
+    [InlineData("text")]
+    [InlineData("script")]
+    public void JsonModeIsExplicitInUserInputEvenWithoutContext(string action)
+    {
+        var prompt = AiPrompt.Build(new ConfigurationManager(), null, action, "Kurze Antwort", null, false);
+        var input = JsonNode.Parse(prompt.Request)!;
+        Assert.Equal("JSON", input["responseFormat"]?.GetValue<string>());
+        Assert.Equal("Kurze Antwort", input["instruction"]?.GetValue<string>());
+        Assert.EndsWith(prompt.Request, prompt.FullText);
+    }
+
+    [Theory]
     [InlineData("""{"text":"<script>x()</script>"}""")]
     [InlineData("""{"text":"<svg onload='x()'/>"}""")]
     [InlineData("""{"text":"javascript:alert(42)"}""")]

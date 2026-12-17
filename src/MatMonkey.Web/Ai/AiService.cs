@@ -34,8 +34,13 @@ internal sealed record AiPrompt(string System, string Request)
                   """
                 : """Antworte mit {"text":"Ergebnis"}. Nutze keine weiteren Felder."""
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var request = JsonSerializer.Serialize(new { instruction = instruction.Trim(), context = consent ? context : null },
-            new JsonSerializerOptions { Encoder = global::System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        // Some gateways move system instructions out of the input checked for JSON mode.
+        var request = JsonSerializer.Serialize(new
+        {
+            responseFormat = "JSON",
+            instruction = instruction.Trim(),
+            context = consent ? context : null
+        }, new JsonSerializerOptions { Encoder = global::System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         return new AiPrompt(system, request);
     }
 }
