@@ -1,4 +1,5 @@
 import { approvalFor, hostPattern, review, serverOrigin } from './policy.js';
+import { clearPairingDraft } from './pairing.js';
 
 const local = chrome.storage.local;
 const trusted = local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
@@ -91,6 +92,7 @@ export async function pair({ server, name, code }) {
         const { token } = await request({ server }, 'pair', { name, code });
         if (typeof token !== 'string' || !token) throw new Error('Keine gültige Geräteanmeldung.');
         await local.set({ device: { server, token, name }, approvals: [] });
+        await clearPairingDraft();
         await scheduleSync();
     } catch (error) {
         await releaseUnused([server]);

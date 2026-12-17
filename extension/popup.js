@@ -1,4 +1,5 @@
 import { hostPattern, serverOrigin } from './policy.js';
+import { readPairingDraft, savePairingDraft } from './pairing.js';
 
 const byId = id => document.getElementById(id);
 const show = (id, value) => { byId(id).hidden = !value; };
@@ -202,6 +203,11 @@ async function refresh() {
     byId('origin').textContent = state.server ? state.page?.origin || 'Geschützte Seite' : 'Browser verbinden';
     if (!state.server) {
         byId('pair').reset();
+        const draft = await readPairingDraft();
+        if (draft) {
+            byId('server').value = draft.server;
+            byId('name').value = draft.name;
+        }
         byId('ask').reset();
         byId('custom-ai').replaceChildren();
         byId('script-ai').replaceChildren();
@@ -239,7 +245,11 @@ function stop(id) {
     });
 }
 
-byId('server').oninput = devicesLink;
+byId('server').oninput = byId('name').oninput = () => {
+    devicesLink();
+    savePairingDraft({ server: byId('server').value, name: byId('name').value })
+        .catch(() => status('Die Eingaben konnten nicht zwischengespeichert werden.', 'warning'));
+};
 function dialog(mode, hash) {
     busy(() => send('dialog', { mode, hash }), 'Dialog wird geöffnet …');
 }
