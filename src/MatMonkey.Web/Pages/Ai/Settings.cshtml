@@ -27,7 +27,8 @@
             <fieldset class="mat-field">
                 <legend class="mat-label">Art des Auftrags</legend>
                 <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-text" value="text" /><span>Text</span></label>
-                <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-script" value="script" /><span>Skript</span></label>
+                <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-userscript" value="userscript" /><span>JavaScript für example.org</span></label>
+                <label class="mat-check"><input type="radio" asp-for="ActionType" id="example-script" value="script" /><span>Element ausblenden oder hervorheben</span></label>
             </fieldset>
             @if (Model.Preview != null)
             {

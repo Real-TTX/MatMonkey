@@ -9,7 +9,7 @@ Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser w
 ## Browser verbinden
 
 1. Starte MatMonkey und melde dich im Web an. Öffne im Menü **Erweiterung installieren** und lade das ZIP über **Erweiterung herunterladen**. Über die Reiter wechselst du zwischen den Anleitungen für Chrome und Edge.
-2. Entpacke die Erweiterung aus dem Build oder verwende den Ordner [extension](../extension) des Repositorys. Öffne `chrome://extensions` oder `edge://extensions`, aktiviere den Entwicklermodus und wähle **Entpackte Erweiterung laden**. Wähle den Ordner mit der `manifest.json`.
+2. Entpacke die Erweiterung aus dem Build oder verwende den Ordner [extension](../extension) des Repositorys. Öffne `chrome://extensions`, `brave://extensions` oder `edge://extensions`, aktiviere den Entwicklermodus und wähle **Entpackte Erweiterung laden**. Wähle den Ordner mit der `manifest.json`.
 3. Aktiviere in den Details der Erweiterung **Nutzerscripts zulassen** (englisch *Allow User Scripts*). Die Bezeichnung hängt vom Browser ab. Falls die Einstellung erst später aktiviert wurde, lade die Erweiterung neu.
 4. Klicke im Web auf **Browser verbinden**. Auf [monkey.rltx.de](https://monkey.rltx.de/Devices) öffnet sich die Erweiterung automatisch. Bei einer eigenen Installation oder falls das Popup geschlossen bleibt, klicke im selben Tab auf das MatMonkey-Symbol.
 5. Die Erweiterung übernimmt die Serveradresse aus dem Tab und den Einmalcode von der Seite. Prüfe die Adresse, passe bei Bedarf den Gerätenamen an und klicke auf **Verbinden**. Erlaube den Zugriff auf den Server, wenn der Browser danach fragt.
@@ -29,20 +29,75 @@ if (title) title.style.outline = "3px solid currentColor";
 
 Speichere das Skript. Öffne auf der Zielseite erneut das Popup, wähle das Skript, kontrolliere seinen Quelltext und drücke **Jetzt starten**. Die Umrandung verschwindet beim Neuladen.
 
-Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Skript im Popup, prüfe die Website und wähle **Beim Laden starten**. Erlaube den Zugriff auf diese Website. Lade die Seite neu. Die Zahl am Symbol zeigt die Anzahl der Aktionen, ein Ausrufezeichen kennzeichnet einen Fehler. Im Popup stehen die Ergebnisse. Unter **Gerät → Website-Buttons und Automatik** kannst du Freigaben auch auf anderen Websites beenden.
+Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Skript im Popup, prüfe die Website und wähle **Jetzt und beim Laden starten**. Erlaube den Zugriff auf diese Website. Das JavaScript startet sofort und bei jedem neuen Laden. Die Zahl am Symbol zeigt die Anzahl der Aktionen beim Laden, ein Ausrufezeichen kennzeichnet einen Fehler. Im Popup stehen die Ergebnisse. Unter **Gerät → Website-Buttons und Automatik** kannst du Freigaben auch auf anderen Websites beenden.
+
+## Userscript erstellen
+
+1. Öffne die gewünschte Seite und wähle im Popup **Skripte → Mit KI erstellen**. Im Web findest du die Funktion unter **Meine Skripte → Mit KI erstellen**. Als Ausgangspunkt kannst du auch eine gespeicherte KI-Aktion öffnen und deren Anweisung übernehmen.
+2. Beschreibe die Position, den Auslöser und die gewünschte Wirkung. Ein Beispiel ist „Setze neben die Überschrift einen Button ‚Übersetzen‘. Lass mich die Zielsprache wählen. Schicke erst bei Klick den markierten Text an die KI und zeige die Übersetzung unter der Überschrift.“
+3. Optional kannst du im Popup die Formularstruktur oder einen Textauszug freigeben. Die KI erhält die Website ohne Pfad und den Auslöser. **Anweisung anzeigen** zeigt die Anweisung vor dem Modellaufruf. Wähle **Entwurf erstellen** und anschließend **Entwurf prüfen und aktivieren**.
+4. Prüfe den JavaScript-Code, insbesondere Zugriffe auf Daten, Klicks und Netzwerkaufrufe. Beschränke Website und Pfad im Editor. Für einen Button auf der Seite gilt der Auslöser **Beim Laden der Seite**. Aktiviere und speichere das Skript.
+5. Öffne die Zielseite und wähle das Skript im Popup. Falls es KI-Zugriff anfordert, prüfe, welche Daten es wann überträgt. Erlaube den Zugriff und wähle **Jetzt und beim Laden starten** oder für einen einzelnen Start **Jetzt starten**.
+
+## KI im Userscript
+
+Die eigene Kommentarzeile `// @grant MatMonkey.ai` fordert Zugriff auf das aktive [KI-Profil](ai.md) an. Die Freigabe umfasst Aufrufe des gesamten Skripts und kann Kosten verursachen. Die Erweiterung prüft die aktive Seite, das Dokument, den Pfad und die aktuelle Skriptfassung bei jeder Anfrage. Der Server prüft zusätzlich Konto, Gerätezugang, Website und Version. Der Zugangsschlüssel bleibt beim Server.
+
+Dieses Beispiel fügt einen Button zur Übersetzung ein. Die KI erhält den markierten Text erst beim Klick.
+
+```js
+// @grant MatMonkey.ai
+const button = document.createElement('button');
+const output = document.createElement('p');
+button.textContent = 'Auswahl übersetzen';
+button.addEventListener('mousedown', event => event.preventDefault());
+button.addEventListener('click', async event => {
+    const text = window.getSelection().toString().trim();
+    if (!event.isTrusted || !text || button.disabled) return;
+    button.disabled = true;
+    try {
+        output.textContent = await MatMonkey.ai({ prompt: 'Übersetze ins Deutsche.\n' + text });
+    } catch (error) {
+        output.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+document.body.prepend(button, output);
+```
+
+`prompt` ist auf 12.000 Zeichen begrenzt. Ohne Formatangabe erhältst du einen String. Mit `format: 'json'` erhältst du ein Objekt. Prüfe seine Felder vor der Verwendung. Für Bilder übergib im asynchronen Klick-Handler die Dateien einer Bildauswahl.
+
+```js
+const result = await MatMonkey.ai({
+    prompt: 'Erkenne das Produkt. Liefere ein JSON-Objekt mit titel und beschreibung.',
+    images: Array.from(auswahl.files).slice(0, 3),
+    format: 'json'
+});
+```
+
+Wähle bis zu drei JPEG-, PNG- oder WebP-Dateien mit höchstens 16 MiB je Bild. Die Erweiterung erzeugt verkleinerte JPEGs ohne Originaldateinamen und Metadaten. Sichtbare Bildinhalte bleiben erhalten. Für die Analyse braucht das KI-Profil ein bildfähiges Modell. Fehler können im Skript über `try/catch` angezeigt werden.
+
+## Template Manager für Kleinanzeigen
+
+1. Wähle im Store **Kleinanzeigen · Template Manager**, prüfe das [JavaScript](../scripts/kleinanzeigen-template-manager.user.js), aktiviere und speichere es. Bei einem bereits aktivierten Skript entfällt dieser Schritt.
+2. Öffne [Kleinanzeigen](https://www.kleinanzeigen.de/), wähle im MatMonkey-Popup dein Skript, aktiviere **KI-Zugriff für diese Skriptversion erlauben** und bestätige **Jetzt und beim Laden starten**. Der Button **Template Manager** erscheint neben **Anzeige aufgeben** oder bei wenig Platz am Bildschirmrand.
+3. Öffne das Anzeigenformular und klicke auf **Template Manager**. Ergänze Fotos oder Stichpunkte. **Mit KI ausfüllen** sendet diese Angaben zur Analyse. Prüfe den vorgeschlagenen Titel, den geschätzten Preis und die Beschreibung. Der Preis beruht auf einer Schätzung ohne Live-Suche.
+4. Ergänze einen Zusatztext oder den optionalen Schlusstext. Mit **Vorlage speichern** und **Vorlage laden** verwendest du Texte und Preis als lokale JSON-Datei erneut. Fotos bleiben außerhalb der Datei.
+5. **Übernehmen** trägt die geprüften Angaben in die erkannten Felder ein. Zum Ersetzen vorhandener Angaben ist eine Bestätigung nötig. **Rückgängig** setzt unverändert gebliebene Felder zurück. Lade Inseratfotos auf Kleinanzeigen selbst hoch und veröffentliche das Inserat nach deiner Prüfung.
 
 ## Einmalige Aktionen und eigene Erweiterungen
 
 Öffne MatMonkey auf der gewünschten Website und gehe zu **KI**. Für die KI-Funktionen braucht der Server einen [KI-Zugang](ai.md). Falls die neuen Menüpunkte fehlen, aktualisiere das entpackte ZIP und lade die Browsererweiterung neu.
 
 - **Einmalige Aktion** öffnet einen Dialog für den aktuellen Tab. Gib etwa „Fülle Ort mit Köln und hebe die Überschrift hervor“ ein. Wähle **Aktionen planen**, prüfe die Schritte und entferne bei Bedarf einzelne Häkchen. **Anwenden** führt die Auswahl aus. Es entsteht kein gespeichertes Skript.
-- **Erweiterung erstellen** erzeugt einen wiederverwendbaren Dialog innerhalb von MatMonkey. Ein Beispielauftrag ist „Erstelle eine Vorlage für Inserate mit Titel, Beschreibung und Preis. Nutze später Bilder und meine Notizen für Vorschläge. Lass mich einen Schlusstext anhängen.“ Wähle **Entwurf erstellen**, dann **Entwurf prüfen und aktivieren**. Kontrolliere Website, Felder, KI-Auftrag und Aktionen im Editor. Aktiviere und speichere den Entwurf. Öffne ihn auf der Zielseite unter **Skripte**.
+- Für wiederverwendbare Dialoge innerhalb von MatMonkey steht im Web **Meine Skripte → Dialog erstellen** zur Verfügung. Prüfe Website, Felder, KI-Auftrag und Aktionen im Editor. Aktiviere und speichere den Entwurf. Öffne ihn auf der Zielseite unter **Skripte**.
 
 **Formularstruktur freigeben** liefert der KI die angezeigten Feldnamen, Typen und Ziele ohne eingegebene Formularwerte. **Auswahl oder Seitentext freigeben** ist unabhängig davon. Prüfe beide Vorschauen auf private Inhalte. **Anweisung anzeigen** sendet die freigegebenen Angaben zur Vorschau an deinen Server. Erst beim Start geht der Auftrag an den KI-Anbieter.
 
 ### Button auf der Website
 
-1. Wähle in der Web-App **Meine Skripte → Mit KI erstellen**. Oder öffne eine gespeicherte KI-Aktion und wähle **Als Erweiterung erstellen**. Die ursprüngliche Aktion bleibt erhalten.
+1. Wähle in der Web-App **Meine Skripte → Dialog erstellen**. Oder übernimm die Anweisung einer gespeicherten KI-Aktion für einen Dialog. Die ursprüngliche Aktion bleibt erhalten.
 2. Beschreibe die Felder und die gewünschten Aktionen. Lege die Website, den Pfad und optional den Namen auf dem Button fest. Wähle **Entwurf erstellen**, prüfe die Schritte und setze **Aktivieren und an verbundene Browser übertragen**. Klicke auf **Speichern**.
 3. Öffne die Zielseite. Wähle im MatMonkey-Popup unter **Skripte** beim gewünschten Dialog **Button auf Website anzeigen**. Bestätige den Zugriff auf diese Website. Diese Freigabe gilt pro Browser und Fassung der Erweiterung.
 4. Der Button erscheint rechts unten auf passenden Seiten und öffnet den Dialog. Du kannst mehrere Dialoge einblenden und die Leiste über das Minus minimieren. Der Seitenaufruf löst für den Button keine KI-Anfrage aus. Erst im Dialog entscheidest du, welche Angaben du überträgst.
@@ -63,9 +118,9 @@ Die Dialoge starten manuell und arbeiten im ursprünglichen Hauptdokument. Nach 
 
 **Rückgängig** im offenen Dialog nimmt die letzte Anwendung auf dieser Seite zurück, soweit die Elemente noch vorhanden und unverändert sind. Eine Website kann Eingaben sofort speichern. Solche serverseitigen Folgen kann MatMonkey nicht zurücknehmen.
 
-## Fragen und einfache Skriptentwürfe
+## Fragen und Skriptentwürfe
 
-- Unter **KI** kannst du im Popup auch eine Frage stellen oder mit **Skript entwerfen** einen einfachen Entwurf zum Ausblenden oder Hervorheben von Elementen anlegen.
+- Unter **KI** kannst du im Popup auch eine Frage stellen oder mit **Userscript entwerfen** einen JavaScript-Entwurf ohne Formularstruktur anlegen.
 - Der Server erhält die Website-Adresse ohne Pfad. Markierter Text oder Seitentext, Seitentitel und Hinweise auf HTML-Elemente werden nur mit deiner Freigabe erfasst. Du kannst den Text vor der Übermittlung bearbeiten. Auch eine Überschrift oder eine Element-ID kann persönliche Daten enthalten.
 - **Vollständige Anweisung anzeigen** sendet die Angaben zur Vorschau an deinen Server. Mit **Starten** löst du den Modellaufruf aus. Halte das Popup bis zur Antwort offen. Prüfe neue Entwürfe im Web, bevor du sie aktivierst.
 - Bei gespeicherten KI-Aktionen muss der Server den Seitenkontext für dieses Skript erlauben. Für jeden automatischen Lauf bleibt der Zugriff aus, bis du zusätzlich im Popup **Seitentext bei jedem Laden an die KI senden** auswählst und die Automatik freigibst. Diese Freigabe gilt für den gesamten eingestellten Pfadbereich. Zum Ändern beende die Automatik und erteile die Freigabe erneut. Jeder Aufruf kann Kosten verursachen.

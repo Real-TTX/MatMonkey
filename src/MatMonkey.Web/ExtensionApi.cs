@@ -13,7 +13,8 @@ internal static class ExtensionApi
 {
     internal sealed record PairRequest(string? Code, string? Name);
     internal sealed record ActionRequest(string? Action, string? Instruction, string? Origin, string? Context,
-        bool Consent, long? ScriptId, long? Revision = null, Dictionary<string, string>? Values = null, string[]? Images = null);
+        bool Consent, long? ScriptId, long? Revision = null, Dictionary<string, string>? Values = null, string[]? Images = null,
+        string? Format = null);
 
     public static void AddDeviceLimits(this IServiceCollection services)
     {
@@ -92,11 +93,32 @@ internal static class ExtensionApi
         var action = input.Action;
         bool consent = input.Consent;
         ToolInput? tool = null;
+        UserScriptInput? userScript = null;
         if (action == "assist" && input.ScriptId == null)
             return Error(400, "Wähle eine gespeicherte Erweiterung für die KI-Vorschläge.");
-        if (action != "assist" && (input.Values?.Count > 0 || input.Images?.Length > 0))
-            return Error(400, "Feldwerte und Bilder sind nur bei KI-Vorschlägen für eine Erweiterung erlaubt.");
-        if (input.ScriptId is long id)
+        if (action is not ("assist" or "userscript-ai") && (input.Values?.Count > 0 || input.Images?.Length > 0))
+            return Error(400, "Diese Aktion unterstützt keine Feldwerte oder Bilder.");
+        if (action == "userscript-ai")
+        {
+            if (!consent || input.ScriptId is not long scriptId)
+                return Error(403, "Die Freigabe für diese KI-Anfrage fehlt.");
+            if (!string.IsNullOrEmpty(input.Context) || input.Values != null || input.Format is not ("text" or "json"))
+                return Error(400, "Sende nur den Auftrag, ausgewählte Bilder und das Antwortformat text oder json.");
+            var script = await Scripts.GetAsync(db, http.User, scriptId, ct);
+            if (script is not { Enabled: true, Kind: "js" } || script.Origin != origin ||
+                !UserScriptPrompt.Grant().IsMatch(script.Code))
+                return Error(403, "Das Skript hat auf dieser Website keine KI-Freigabe.");
+            if (input.Revision != script.Revision)
+                return Error(409, "Das Skript hat sich geändert. Bitte synchronisiere deine Skripte.");
+            userScript = UserScriptInput.Call(input.Format, input.Images);
+        }
+        else if (action == "userscript")
+        {
+            if (input.ScriptId != null || input.Revision != null)
+                return Error(400, "Ein neuer Skriptentwurf kann keine bestehende Aktion ausführen.");
+            userScript = UserScriptInput.Create(origin);
+        }
+        else if (input.ScriptId is long id)
         {
             var script = await Scripts.GetAsync(db, http.User, id, ct);
             if (script is not { Enabled: true } || script.Origin != origin || script.Kind != (action == "assist" ? "tool" : "ai"))
@@ -114,26 +136,29 @@ internal static class ExtensionApi
                 action = "text";
             }
         }
-        var maxLength = action is "create" or "once" ? 6000 : 2000;
+        var maxLength = action switch { "userscript-ai" => 12000, "userscript" or "create" or "once" => 6000, _ => 2000 };
         if (instruction.Length > maxLength || (action != "assist" && string.IsNullOrWhiteSpace(instruction)) ||
-            input.Context?.Length > 12000 || action is not ("script" or "text" or "create" or "once" or "assist"))
+            input.Context?.Length > 12000 || action is not ("script" or "text" or "create" or "once" or "assist" or "userscript" or "userscript-ai"))
             return Error(400, "Prüfe die Aktion, die Anweisung und die Länge der Auswahl.");
-        var context = consent && tool == null ? input.Context : null;
+        var context = consent && tool == null && action != "userscript-ai" ? input.Context : null;
         if (preview)
         {
-            var prepared = await AiService.PrepareAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool);
+            var prepared = await AiService.PrepareAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool, userScript);
             return Results.Ok(new { prompt = prepared.FullText });
         }
 
         async Task<object> ExecuteAsync()
         {
-            var result = await AiService.RunAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool);
-            if (action == "text") return new { result.Text };
+            var result = await AiService.RunAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool, userScript);
+            if (action is "text" or "userscript-ai") return new { result.Text };
             if (action == "once") return new { result.Text, result.Tool };
             if (action == "assist") return new { result.Text, result.Values };
-            var draft = action == "create"
-                ? await Scripts.ToolDraftAsync(db, http.User, origin, "/", result.Tool!, result.RunId, ct)
-                : await Scripts.DraftAsync(db, http.User, origin, result.Effect, result.Selector, result.RunId, ct);
+            var draft = action switch
+            {
+                "userscript" => await Scripts.UserScriptDraftAsync(db, http.User, origin, result, ct),
+                "create" => await Scripts.ToolDraftAsync(db, http.User, origin, "/", result.Tool!, result.RunId, ct),
+                _ => await Scripts.DraftAsync(db, http.User, origin, result.Effect, result.Selector, result.RunId, ct)
+            };
             var editUrl = $"{http.Request.Scheme}://{http.Request.Host}/Scripts/Edit?id={draft}";
             if (action == "create") return new { result.Text, result.Tool, editUrl };
             return new { result.Text, editUrl };

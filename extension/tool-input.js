@@ -1,7 +1,7 @@
 import { validateActions } from './tool-schema.js';
 
 export function planInput({ origin, mode, instruction, shareFields, structure, shareText, context }) {
-    if (!['create', 'once'].includes(mode) || !instruction.trim() || instruction.length > 6000) {
+    if (!['create', 'once', 'userscript'].includes(mode) || !instruction.trim() || instruction.length > 6000) {
         throw new Error('Gib einen Auftrag mit bis zu 6.000 Zeichen ein.');
     }
     const shared = [shareFields === true && structure, shareText === true && context].filter(Boolean).join('\n\n');

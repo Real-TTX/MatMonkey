@@ -1,0 +1,11 @@
+@page
+@model MatMonkey.Web.Pages.Scripts.CreateScriptModel
+@{
+    ViewData["Title"] = "Skript mit KI erstellen";
+    ViewData["Icon"] = "sparkles";
+    ViewData["PageSub"] = "Beschreibe, was auf deiner Website passieren soll. Die KI schreibt ein JavaScript, das du prüfen und bearbeiten kannst.";
+}
+<partial name="_CreateForm" model="Model" />
+@section Scripts {
+    <script src="/create-tool.js" asp-append-version="true"></script>
+}

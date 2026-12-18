@@ -1,4 +1,4 @@
-import { hostPattern, serverOrigin } from './policy.js';
+import { hostPattern, serverOrigin, usesScriptAi } from './policy.js';
 import { pairingFromTab, readPairingDraft, savePairingDraft, showPaired } from './pairing.js';
 
 const byId = id => document.getElementById(id);
@@ -67,7 +67,7 @@ function renderApprovals() {
         const entry = document.createElement('div');
         const text = document.createElement('span');
         text.textContent = approval.name + ' · ' + approval.origin + (approval.launcher ? approval.path : '') +
-            (approval.consent ? ' · mit Seitentext' : '');
+            (approval.consent ? ' · mit Seitentext' : '') + (approval.scriptAi ? ' · KI und Bilder' : '');
         entry.append(text, button(approval.launcher ? 'Button entfernen' : 'Beenden', () => stop(approval)));
         byId('approved').append(entry);
     }
@@ -104,7 +104,8 @@ function renderCatalog() {
         const mode = script.trigger === 'manual' ? 'Manuell' : script.approval ? 'Automatisch' : 'Automatik aus';
         row.querySelector('use').setAttribute('href', tool ? '#mat-i-layers' : ai ? '#mat-i-sparkles' : '#mat-i-code');
         row.querySelector('.mat-item__title').textContent = script.name;
-        row.querySelector('.mat-item__text').textContent = tool ? 'Erweiterung · Dialog öffnen' : (ai ? 'KI' : 'JavaScript') + ' · ' + mode;
+        const label = ai ? 'KI' : usesScriptAi(script) ? 'JavaScript · KI und Bilder' : 'JavaScript';
+        row.querySelector('.mat-item__text').textContent = tool ? 'Erweiterung · Dialog öffnen' : label + ' · ' + mode;
         row.querySelector('button').onclick = () => tool ? dialog('saved', script.hash) : openReview(script);
         if (tool) {
             const toggle = button(script.approval ? 'Button entfernen' : 'Button auf Website anzeigen',
@@ -132,7 +133,15 @@ function openReview(script) {
     byId('source').textContent = script.code;
     byId('edit').href = state.server + '/Scripts/Edit?id=' + script.id;
     show('convert', ai);
-    if (ai) byId('convert').href = state.server + '/Scripts/CreateTool?source=' + script.id;
+    if (ai) byId('convert').href = state.server + '/Scripts/CreateScript?source=' + script.id;
+    const grant = byId('allow-script-ai');
+    show('script-ai-grant', usesScriptAi(script));
+    grant.disabled = grant.checked = script.approval?.scriptAi === true;
+    grant.onchange = () => {
+        const missing = usesScriptAi(script) && !grant.checked;
+        byId('approve').disabled = byId('execute').disabled = missing;
+    };
+    grant.onchange();
     byId('scope').textContent = 'Gilt für alle Adressen, die mit ' + script.origin + script.path + ' beginnen.' +
         (script.approval?.consent ? ' Der Seitentext wird automatisch übermittelt.' : '') +
         (ai ? ' KI-Aufrufe können Kosten verursachen.' : ' Prüfe den Code vor der Freigabe.');
@@ -140,6 +149,7 @@ function openReview(script) {
     show('allow-auto', ai && script.allowContext && !script.approval);
     show('automatic', script.trigger === 'load');
     show('approve', !script.approval);
+    byId('approve').textContent = ai ? 'Beim Laden starten' : 'Jetzt und beim Laden starten';
     show('stop', script.approval);
     show('script-ai', ai);
     if (ai) aiControls('script-ai', script);
@@ -288,7 +298,7 @@ byId('server').oninput = byId('name').oninput = event => {
 function dialog(mode, hash) {
     busy(() => send('dialog', { mode, hash }), 'Dialog wird geöffnet …');
 }
-byId('new-tool').onclick = byId('create').onclick = () => dialog('create');
+byId('new-tool').onclick = byId('create').onclick = () => dialog('userscript');
 byId('once').onclick = () => dialog('once');
 byId('pair').onsubmit = event => {
     event.preventDefault();
@@ -319,16 +329,16 @@ byId('disconnect').onclick = () => busy(async () => {
 byId('back').onclick = closeReview;
 byId('search').oninput = byId('filter').onchange = byId('sort').onchange = renderCatalog;
 byId('approve').onclick = () => busy(async () => {
-    await grant(selected.origin);
-    await send('approve', { hash: selected.hash, consent: byId('share-auto').checked });
+    const js = selected.kind === 'js';
+    await send('approve', { hash: selected.hash, consent: byId('share-auto').checked, scriptAi: byId('allow-script-ai').checked });
     await refresh();
-    return 'Automatik aktiv. Sie startet beim nächsten Laden.';
+    return js ? 'Skript gestartet. Automatik aktiv.' : 'Automatik aktiv. Sie startet beim nächsten Laden.';
 });
 byId('stop').onclick = () => stop(selected.approval);
 byId('execute').onclick = () => {
     if (selected.kind === 'ai') return runAi(selected, false);
     busy(async () => {
-        await send('execute', { hash: selected.hash });
+        await send('execute', { hash: selected.hash, scriptAi: byId('allow-script-ai').checked });
         return 'Skript ausgeführt.';
     });
 };
@@ -336,7 +346,7 @@ byId('connected').oninput = () => show('output', false);
 byId('connected').addEventListener('click', event => {
     if (event.target.closest('[role=tab]')) show('output', false);
 });
-byId('action').onchange = () => show('draft-info', byId('action').value === 'script');
+byId('action').onchange = () => show('draft-info', byId('action').value === 'userscript');
 byId('ask').onsubmit = event => {
     event.preventDefault();
     runAi(undefined, false);

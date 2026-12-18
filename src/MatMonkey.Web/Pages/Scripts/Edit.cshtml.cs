@@ -32,9 +32,8 @@ public class EditModel(NpgsqlDataSource db) : PageModel
                 var copy = Store.Copy(User, template);
                 if (copy is null) return NotFound();
                 Input = copy;
-                if (template == "kleinanzeigen") Input.Origin = "https://www.kleinanzeigen.de";
             }
-            if (origin != null)
+            if (origin != null && Input.Origin == "")
             {
                 try { Input.Origin = Business.Scripts.ValidateOrigin(origin); }
                 catch (ArgumentException) { return BadRequest(); }
@@ -54,9 +53,13 @@ public class EditModel(NpgsqlDataSource db) : PageModel
                 await Business.Scripts.DeleteAsync(db, User, Input.Id, Input.Revision, ct);
             else
                 await Business.Scripts.SaveAsync(db, User, Input, ct);
-            TempData["Flash"] = delete ? "Skript gelöscht." : Input is { Kind: "tool", Enabled: true }
-                ? "Öffne MatMonkey auf der Zielseite und wähle „Button auf Website anzeigen“."
-                : "Skript gespeichert.";
+            TempData["Flash"] = delete ? "Skript gelöscht." : Input switch
+            {
+                { Kind: "tool", Enabled: true } => "Öffne MatMonkey auf der Zielseite und wähle „Button auf Website anzeigen“.",
+                { Kind: "js", Enabled: true, Trigger: "load" } =>
+                    "Öffne MatMonkey auf der Zielseite. Synchronisiere, wähle dein Skript und erlaube „Jetzt und beim Laden starten“.",
+                _ => "Skript gespeichert."
+            };
             return RedirectToPage("/Index");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)

@@ -75,10 +75,16 @@
             <span class="mat-label" id="source-label"></span>
             <pre id="source"></pre>
             <a id="edit" target="_blank" rel="noopener noreferrer">Auf dem Server bearbeiten</a>
-            <a id="convert" class="mat-btn mat-btn--secondary" target="_blank" rel="noopener noreferrer" hidden>Als Erweiterung erstellen</a>
+            <a id="convert" class="mat-btn mat-btn--secondary" target="_blank" rel="noopener noreferrer" hidden>Als Userscript erstellen</a>
           </div>
+          <p class="mat-hint" id="scope"></p>
+          <label id="script-ai-grant" class="mat-check" hidden>
+            <input id="allow-script-ai" type="checkbox">
+            <span class="mat-check__text">KI-Zugriff für diese Skriptversion erlauben
+              <span class="mat-hint">Das Skript darf Texte, Seiteninhalte und Bilder an deinen KI-Anbieter senden. Jeder Aufruf kann Kosten verursachen.</span>
+            </span>
+          </label>
           <div id="automatic" class="mat-stack mat-stack--sm" hidden>
-            <p class="mat-hint" id="scope"></p>
             <label id="allow-auto" class="mat-check" hidden>
               <input id="share-auto" type="checkbox">
               <span class="mat-check__text">Seitentext bei jedem Laden an die KI senden
@@ -102,7 +108,7 @@
           <li class="mat-item">
             <button class="mat-item__main" id="create" type="button">
               <span class="mat-item__tile mat-item__tile--accent"><svg class="mat-icon" aria-hidden="true"><use href="#mat-i-layers"></use></svg></span>
-              <span class="mat-item__body"><span class="mat-item__title">Erweiterung erstellen</span><span class="mat-item__text">Eigener Dialog mit Feldern, KI und Aktionen</span></span>
+              <span class="mat-item__body"><span class="mat-item__title">Userscript erstellen</span><span class="mat-item__text">JavaScript für diese Website mit optionaler KI und Bildanalyse</span></span>
               <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-chevron-right"></use></svg>
             </button>
           </li>
@@ -119,9 +125,9 @@
             <label class="mat-label" for="action">Aktion</label>
             <select id="action" class="mat-select">
               <option value="text">Frage beantworten</option>
-              <option value="script">Skript entwerfen</option>
+              <option value="userscript">Userscript entwerfen</option>
             </select>
-            <span id="draft-info" class="mat-hint" hidden>Elemente ausblenden oder hervorheben. Der Entwurf bleibt bis zur Prüfung deaktiviert.</span>
+            <span id="draft-info" class="mat-hint" hidden>Die KI erhält die Website ohne Pfad und deinen Auftrag. Der JavaScript-Entwurf bleibt bis zur Prüfung deaktiviert.</span>
           </div>
           <div class="mat-field">
             <label class="mat-label" for="instruction">Anweisung</label>

@@ -10,10 +10,15 @@ internal sealed record ToolInput(ToolPlan Plan, IReadOnlyDictionary<string, stri
         if (values.Any(v => v.Value is not { Length: <= 3000 } || !plan.Fields.Any(f => f.Key == v.Key)) ||
             values.Values.Sum(v => v.Length) > 32000)
             throw new AiException("Unbekannte oder zu lange Feldwerte. Bitte die Eingaben prüfen.");
+        return new ToolInput(plan, values, PrepareImages(images));
+    }
+
+    internal static string[] PrepareImages(string[]? images)
+    {
         images ??= [];
         if (images.Length > 3 || !images.All(IsJpeg))
             throw new AiException("Wähle bis zu drei JPEG-Bilder mit jeweils höchstens 380 KiB.");
-        return new ToolInput(plan, values, images);
+        return images;
     }
 
     // The extension recompresses selected files locally. Never accept remote

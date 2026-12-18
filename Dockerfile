@@ -5,6 +5,7 @@ COPY src/MatMonkey.Web/MatMonkey.Web.csproj src/MatMonkey.Web/
 RUN dotnet restore src/MatMonkey.Web
 COPY src/ src/
 COPY extension/ extension/
+COPY scripts/kleinanzeigen-template-manager.user.js scripts/
 ARG Channel=local
 ARG BuildNumber=0
 ARG BuildDate

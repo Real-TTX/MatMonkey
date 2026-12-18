@@ -51,9 +51,20 @@ public sealed class LibraryTests
             var script = Store.Copy(Member(1), template.Key)!;
             Assert.False(script.AllowContext);
             Assert.False(script.Enabled);
-            Assert.Equal("manual", script.Trigger);
-            Assert.Throws<ArgumentException>(() => Scripts.Validate(script));
-            script.Origin = "https://example.org";
+            Assert.Equal(template.Key == "kleinanzeigen-template-manager" ? "load" : "manual", script.Trigger);
+            if (template.Key == "kleinanzeigen-template-manager")
+            {
+                Assert.Equal("js", script.Kind);
+                Assert.Contains("// @grant MatMonkey.ai", script.Code);
+                Assert.Contains("MatMonkey.ai(", script.Code);
+            }
+            if (template.Key is "kleinanzeigen" or "kleinanzeigen-template-manager")
+                Assert.Equal("https://www.kleinanzeigen.de", script.Origin);
+            else
+            {
+                Assert.Throws<ArgumentException>(() => Scripts.Validate(script));
+                script.Origin = "https://example.org";
+            }
             Scripts.Validate(script);
         }
     }

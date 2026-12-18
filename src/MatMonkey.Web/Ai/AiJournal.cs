@@ -18,7 +18,8 @@ internal static class AiJournal
             INSERT INTO "AiRuns" ("Action","Profile","Model","Status","Steps","CreateUserId","UpdateUserId")
             VALUES (@action,@profile,@model,'Läuft',ARRAY[@step],@actor,@actor) RETURNING "Id"
             """).With("action", action).With("profile", profile.Name).With("model", profile.Model).With("actor", actor)
-            .With("step", context ? "Auftrag mit freigegebenem Seiteninhalt." : "Auftrag ohne Seiteninhalt.");
+            .With("step", action == "userscript-ai" ? "KI-Aufruf eines freigegebenen Skripts." :
+                context ? "Auftrag mit freigegebenem Seiteninhalt." : "Auftrag ohne Seiteninhalt.");
         return (long)(await cmd.ExecuteScalarAsync(ct))!;
     }
 
@@ -77,7 +78,7 @@ internal static class AiJournal
 
     private const string LatestDraft = """
         SELECT r."Id" FROM "AiRuns" r JOIN "Scripts" s ON s."RunId"=r."Id" AND s."OwnerId"=r."CreateUserId"
-        WHERE r."CreateUserId"=@actor AND r."Status"='Fertig' AND r."Action" IN ('script', 'create')
+        WHERE r."CreateUserId"=@actor AND r."Status"='Fertig' AND r."Action" IN ('script', 'create', 'userscript')
               AND s."Revision"=1 AND NOT s."Enabled"
         ORDER BY r."Id" DESC LIMIT 1
         """;

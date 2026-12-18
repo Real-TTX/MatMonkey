@@ -25,7 +25,7 @@
             {
                 <img src="/logo.svg" width="72" height="72" alt="" />
                 <h2 class="mat-empty__title">Dein erstes Skript</h2>
-                <p>Beschreibe der KI deine Erweiterung, wähle eine Vorlage aus dem Store oder schreibe dein eigenes Skript.</p>
+                <p>Beschreibe der KI, was auf deiner Website passieren soll, wähle eine Vorlage aus dem Store oder schreibe dein eigenes Skript.</p>
                 <a class="mat-btn mat-btn--secondary" href="/Install">@Ui.Icon("download")<span>Erweiterung installieren</span></a>
             }
         </div>
@@ -52,7 +52,8 @@
         <partial name="_Pagination" model="new Pagination(result.Current, result.TotalPages)" />
     }
     <div class="mat-actions">
-        <a class="mat-btn mat-btn--primary" asp-page="/Scripts/CreateTool">@Ui.Icon("sparkles")<span>Mit KI erstellen</span></a>
+        <a class="mat-btn mat-btn--primary" asp-page="/Scripts/CreateScript">@Ui.Icon("sparkles")<span>Mit KI erstellen</span></a>
+        <a class="mat-btn mat-btn--secondary" asp-page="/Scripts/CreateTool">Dialog erstellen</a>
         <a class="mat-btn mat-btn--secondary" href="/Scripts/Edit">@Ui.Icon("plus")<span>Neues Skript</span></a>
         <a class="mat-btn mat-btn--secondary" href="/Store">@Ui.Icon("store")<span>Zum Store</span></a>
     </div>

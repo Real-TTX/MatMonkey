@@ -2,12 +2,24 @@ using System.Security.Claims;
 
 namespace MatMonkey.Web.Business;
 
-public sealed record Template(string Key, string Name, string Icon, string Category, string Description, string Code);
+public sealed record Template(string Key, string Name, string Icon, string Category, string Description, string Code,
+    string Origin = "", string Trigger = "manual");
 
 public static class Store
 {
+    private static string TemplateManager()
+    {
+        using var source = typeof(Store).Assembly.GetManifestResourceStream("kleinanzeigen-template-manager.user.js")
+            ?? throw new InvalidOperationException("Die Vorlage für Kleinanzeigen fehlt.");
+        using var reader = new StreamReader(source);
+        return reader.ReadToEnd();
+    }
+
     private static readonly Template[] Templates =
     [
+        new("kleinanzeigen-template-manager", "Kleinanzeigen · Template Manager", "code", "JavaScript",
+            "Öffne deine Vorlagen direkt auf Kleinanzeigen. Lass die KI Fotos und Notizen auswerten, prüfe Titel, Preis und Beschreibung und übertrage sie mit deinem Schlusstext.",
+            TemplateManager(), "https://www.kleinanzeigen.de", "load"),
         new("kleinanzeigen", "Kleinanzeigen · Anzeigenmanager", "sparkles", "Erweiterungen",
             "Erstelle aus Fotos oder Stichpunkten einen Inseratsentwurf mit Titel, Beschreibung, Preisvorschlag und optionalem Schlusstext.", """
             {
@@ -28,7 +40,7 @@ public static class Store
               "suffixField": "description",
               "suffix": "Privatverkauf. Keine Garantie oder Rücknahme."
             }
-            """),
+            """, "https://www.kleinanzeigen.de"),
         new("reading", "Lesespalte", "book", "Lesen", "Begrenzt die Breite von Artikeln und vergrößert den Zeilenabstand.", """
             for (const article of document.querySelectorAll('article, main')) {
               article.style.maxWidth = '72ch';
@@ -92,7 +104,7 @@ public static class Store
         var template = Templates.SingleOrDefault(t => t.Key == key);
         return template == null ? null : new Script
         {
-            Name = template.Name, Code = template.Code,
+            Name = template.Name, Code = template.Code, Origin = template.Origin, Trigger = template.Trigger,
             Kind = template.Category switch { "KI" => "ai", "Erweiterungen" => "tool", _ => "js" }
         };
     }

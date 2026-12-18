@@ -86,17 +86,22 @@ async function open() {
     document.body.prepend(new DOMParser().parseFromString(sprite, 'image/svg+xml').documentElement);
     const once = scope.mode === 'once';
     const saved = scope.mode === 'saved';
+    const userscript = scope.mode === 'userscript';
     if (saved) {
         await refreshScript();
         el('editor').href = device.server + '/Scripts/Edit?id=' + script.id;
         await showPlan(parseTool(script.code));
     }
-    el('title').textContent = saved ? script.name : once ? 'Einmalige Aktion' : 'Erweiterung erstellen';
+    el('title').textContent = saved ? script.name : once ? 'Einmalige Aktion' : userscript ? 'Userscript erstellen' : 'Erweiterung erstellen';
     document.title = el('title').textContent + ' · MatMonkey';
     el('origin').textContent = scope.page.origin;
     show('editor', saved);
     show('planner', !saved);
-    if (once) {
+    if (userscript) {
+        el('question').firstChild.textContent = 'Was soll dein Skript auf dieser Website tun?';
+        el('scope').textContent = 'Beschreibe, wo Buttons und Dialoge erscheinen sollen und wann das Skript die KI nutzen darf. Die KI erhält die Website ohne Pfad und erstellt einen inaktiven JavaScript-Entwurf.';
+        el('draft-hint').textContent = 'Prüfe den Code, aktiviere und speichere ihn. Öffne danach MatMonkey auf der Website. Wähle dein Skript, erlaube bei Bedarf den KI-Zugriff und klicke auf „Jetzt und beim Laden starten“.';
+    } else if (once) {
         el('question').firstChild.textContent = 'Was soll auf dieser Seite passieren?';
         el('goal').placeholder = 'Hebe die Überschrift hervor und scrolle zum ersten Eingabefeld.';
         el('scope').textContent = 'Die KI schlägt Aktionen vor. Du prüfst die Liste und wählst aus, was angewendet wird.';
@@ -145,9 +150,9 @@ function draft(response, plan) {
     const link = trustedEditUrl(response.editUrl, device.server);
     if (!link) throw new Error('Prüfe den gespeicherten Entwurf auf deinem MatMonkey-Server.');
     el('draft-link').href = link;
-    el('draft-title').textContent = plan.name;
+    el('draft-title').textContent = plan ? plan.name : 'Userscript für ' + scope.page.origin;
     el('draft-text').textContent = response.text;
-    const lines = [
+    const lines = !plan ? [] : [
         plan.fields.length > 0 && 'Felder für ' + plan.fields.map(item => item.label).join(', '),
         plan.instruction, plan.suffix && 'Schlusstext „' + plan.suffix + '“',
         ...plan.steps.map(step => effectNames[step.effect] + ' · ' + step.target)
@@ -170,12 +175,12 @@ function plan(preview) {
             shareText: el('share-text').checked, context: el('context').value
         }), preview);
         if (preview) return { section: 'preview' };
-        const result = parseTool(response.tool);
-        if (scope.mode === 'create') {
-            draft(response, result);
+        if (scope.mode === 'create' || scope.mode === 'userscript') {
+            draft(response, scope.mode === 'create' ? parseTool(response.tool) : null);
             return { message: 'Der Entwurf ist gespeichert und noch inaktiv.', section: 'draft' };
         }
         await checkPage();
+        const result = parseTool(response.tool);
         await showPlan(result);
         return { message: response.text || result.name, section: result.fields.length ? 'form-card' : 'actions' };
     }, preview ? 'Vorschau wird geladen …' : 'Die KI erstellt einen Vorschlag …');

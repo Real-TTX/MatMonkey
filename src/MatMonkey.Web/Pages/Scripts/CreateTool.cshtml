@@ -5,50 +5,7 @@
     ViewData["Icon"] = "sparkles";
     ViewData["PageSub"] = "Beschreibe deinen Dialog. Die KI entwirft die Felder und die Aktionen für deine Website.";
 }
-<form class="mat-form" method="post" id="create-tool" novalidate>
-    <div asp-validation-summary="All" class="mat-alert mat-alert--danger" role="alert"></div>
-    <div class="mat-card"><div class="mat-card__body mat-form__grid">
-        <div class="mat-field mat-field--full">
-            <label class="mat-label" asp-for="Input.Instruction">Was soll deine Erweiterung können?<span class="mat-req" aria-hidden="true">*</span></label>
-            <textarea class="mat-textarea" asp-for="Input.Instruction" rows="6" required maxlength="6000"
-                      placeholder="Erstelle aus Fotos und Notizen einen Anzeigenentwurf. Lass mich Titel, Preis und Beschreibung prüfen und in die Website übertragen. Ergänze auf Wunsch einen Schlusstext."></textarea>
-            <span class="mat-hint">Nenne die Felder möglichst so, wie sie auf der Website heißen. Lass persönliche Daten weg.</span>
-            <span class="mat-error"></span>
-        </div>
-        <div class="mat-field">
-            <label class="mat-label" asp-for="Input.Origin">Website<span class="mat-req" aria-hidden="true">*</span></label>
-            <input class="mat-input" asp-for="Input.Origin" type="url" required maxlength="300" autocomplete="off" placeholder="https://www.kleinanzeigen.de" />
-            <span class="mat-hint">Gib die Adresse einschließlich https:// und ohne Pfad an.</span>
-            <span class="mat-error"></span>
-        </div>
-        <div class="mat-field">
-            <label class="mat-label" asp-for="Input.Path">Pfad beginnt mit<span class="mat-req" aria-hidden="true">*</span></label>
-            <input class="mat-input" asp-for="Input.Path" required maxlength="500" placeholder="/" />
-            <span class="mat-hint">Mit / gilt die Erweiterung auf der gesamten Website.</span>
-            <span class="mat-error"></span>
-        </div>
-        <div class="mat-field mat-field--full">
-            <label class="mat-label" asp-for="Input.Name">Name auf dem Button</label>
-            <input class="mat-input" asp-for="Input.Name" maxlength="80" placeholder="z. B. Template Manager" />
-            <span class="mat-hint">Lass das Feld frei, damit die KI einen Namen vorschlägt.</span>
-            <span class="mat-error"></span>
-        </div>
-    </div></div>
-    <p class="mat-hint">„Entwurf erstellen“ sendet deine Beschreibung an den KI-Anbieter und kann Kosten verursachen. Die neue Erweiterung bleibt bis zu deiner Freigabe inaktiv. Bestehende Skripte bleiben erhalten.</p>
-    @if (Model.Preview != null)
-    {
-        <div class="mat-field" id="tool-preview">
-            <label class="mat-label" for="prompt">Vollständige Anweisung</label>
-            <textarea class="mat-textarea mat-mono" id="prompt" readonly rows="10">@Model.Preview</textarea>
-        </div>
-    }
-    <div class="mat-btn-row">
-        <button class="mat-btn mat-btn--primary" type="submit" asp-page-handler="Create" id="generate">@Ui.Icon("sparkles")<span>Entwurf erstellen</span></button>
-        <button class="mat-btn mat-btn--secondary" type="submit" asp-page-handler="Preview">@Ui.Icon("eye")<span>Vollständige Anweisung anzeigen</span></button>
-        <a class="mat-btn mat-btn--secondary" href="/">Zurück</a>
-    </div>
-    <div class="mat-loading" id="generating" role="status" hidden><span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>Die KI erstellt deinen Entwurf …</div>
-</form>
+<partial name="_CreateForm" model="Model" />
 @section Scripts {
     <script src="/create-tool.js" asp-append-version="true"></script>
 }

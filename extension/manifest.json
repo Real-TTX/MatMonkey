@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "138",
   "name": "MatMonkey",
-  "description": "Mit KI eigene Dialoge und Skripte erstellen, Formulare aus Fotos ausfüllen und einzelne Aktionen auf der Website ausführen.",
+  "description": "Userscripts mit KI erstellen, Texte und Bilder im Skript auswerten und Aktionen direkt auf der Website ausführen.",
   "version": "0.1.0",
   "icons": {
     "16": "icons/16.png",

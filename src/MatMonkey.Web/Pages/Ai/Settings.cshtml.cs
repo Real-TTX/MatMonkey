@@ -33,7 +33,8 @@ public sealed class SettingsModel(IServiceProvider services) : PageModel
         AiStore.RequireUser(User, admin: true);
         try
         {
-            Preview = AiPrompt.Build(services.GetRequiredService<IConfiguration>(), Instruction, ActionType, Example ?? "", null, false).FullText;
+            Preview = AiPrompt.Build(services.GetRequiredService<IConfiguration>(), Instruction, ActionType, Example ?? "",
+                null, false, script: ActionType == "userscript" ? UserScriptInput.Create("https://example.org") : null).FullText;
         }
         catch (AiException ex) { Error = ex.Message; }
         return Page();

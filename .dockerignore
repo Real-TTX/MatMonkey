@@ -5,6 +5,8 @@
 !src/MatMonkey.Web/**
 !extension/
 !extension/**
+!scripts/
+!scripts/kleinanzeigen-template-manager.user.js
 **/bin/
 **/obj/
 **/node_modules/

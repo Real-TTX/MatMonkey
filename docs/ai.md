@@ -21,7 +21,11 @@ Jedes Profil hat einen getrennten Zugang. MatMonkey erneuert das Zugriffstoken v
 
 ## Eigene Erweiterungen
 
-Mit **Meine Skripte → Mit KI erstellen** im Web oder **KI → Erweiterung erstellen** im Popup erzeugst du einen inaktiven Entwurf für eine Website. Auch eine gespeicherte KI-Aktion lässt sich über **Als Erweiterung erstellen** in einen neuen Dialog übernehmen. Prüfe und aktiviere den Entwurf und wähle anschließend im Popup auf der Zielseite **Skripte → Button auf Website anzeigen**. Für einen einzelnen Auftrag wähle **Einmalige Aktion**. Beide Wege nutzen dieselben geprüften Schritte. Die [Anleitung mit Anzeigenmanager](extension.md#button-auf-der-website) zeigt die Bedienung.
+Mit **Meine Skripte → Mit KI erstellen** im Web oder **KI → Userscript erstellen** im Popup erzeugst du einen inaktiven JavaScript-Entwurf. Beschreibe die gewünschte Funktion, ihre Position auf der Seite und die Auslöser. Deine KI erhält Website (ohne Pfad), Auslöser, Auftrag und optional die freigegebenen Felder und Texte. Prüfe den Code und aktiviere das Skript. Über [MatMonkey.ai](extension.md#ki-im-userscript) kann das freigegebene Skript später selbst Text und Bilder an das aktive KI-Profil senden. Für einen einzelnen Auftrag wähle **Einmalige Aktion**.
+
+### Gespeicherte Dialoge
+
+Unter **Meine Skripte → Dialog erstellen** legst du einen Dialog mit festen Schritten in der Erweiterung an. Die [Anleitung für Website-Buttons](extension.md#button-auf-der-website) zeigt die Bedienung.
 
 Du kannst eine Vorlage auch selbst anlegen. Wähle im Editor **Erweiterung mit Dialog** und lege die Felder unter **Dein Dialog** an. Unter **Aktionen auf der Website** verknüpfst du ein Feld mit dem gewünschten Ziel. **Anweisung für die KI** bestimmt, welche Vorschläge die Erweiterung später erzeugen soll. Für wiederkehrende Texte gibt es **Optionaler Schlusstext**.
 
@@ -50,8 +54,8 @@ Mit **Vorlage kopieren** öffnest du eine inaktive Kopie der zuletzt gespeichert
 
 * Der Browser übermittelt den eingegebenen Auftrag. Seiteninhalt oder Auswahl kommen nur mit ausdrücklicher Freigabe hinzu. Bei einer gespeicherten Aktion muss auch deren Einstellung die Weitergabe erlauben. Keine personenbezogenen Daten oder Zugangsdaten in Anweisungen schreiben. Der Betreiber sollte vorab die Datenverarbeitung und mögliche Übermittlung ins Ausland prüfen, den Empfänger transparent benennen und für Besucher einen geeigneten EU-Dienst oder einen eigenen Server wählen.
 * Die Anweisung enthält nacheinander die optionalen Betreibervorgaben, die Ergänzung für die Aktion, die bearbeitbare Grundanweisung oder deren Standard, feste Formatregeln und den aktuellen Auftrag mit freigegebenem Kontext.
-* Textantworten werden als Text dargestellt. Die separate Funktion **Skript entwerfen** unterstützt `hide` und `highlight` mit einfachen CSS-Selektoren aus Elementnamen, Klassen, IDs, Leerzeichen und `>`. Der Server erzeugt daraus einen inaktiven JavaScript-Entwurf. KI-Erweiterungen bestehen aus geprüften Daten. Modellantworten werden nie direkt als JavaScript ausgeführt.
-* **Verlauf** zeigt Status, Schritte, Tokenverbrauch und das verschlüsselt gespeicherte Ergebnis. Rohdaten der Seite und der Auftrag werden nicht gesondert protokolliert. Das Ergebnis kann Teile davon enthalten. Über **Rückgängig** lässt sich der neueste unveränderte Entwurf entfernen. Veränderte und aktivierte Skripte bleiben erhalten.
+* Userscripts sind ausführbares JavaScript. Prüfe vor dem Start besonders, welche Daten sie lesen und versenden. Die KI-Freigabe gilt für die gesamte geprüfte Skriptversion. Ein Skript kann mehrere kostenpflichtige Aufrufe auslösen.
+* **Verlauf** zeigt Status, Schritte und Tokenverbrauch. Bei KI-Aufrufen aus einem Userscript bleibt das Ergebnis im Verlauf leer. Bei anderen Aufträgen kann das verschlüsselt gespeicherte Ergebnis Teile der Eingaben enthalten. Über **Rückgängig** lässt sich der neueste unveränderte Entwurf entfernen. Veränderte und aktivierte Skripte bleiben erhalten.
 * Pro Auftrag gelten 280 Sekunden. Der Server reserviert die geschätzte Eingabelänge und 16.000 Ausgabetokens vor jeder Modellrunde. Nach der Antwort zählt die gemeldete Nutzung, ersatzweise die Zeichenzahl geteilt durch vier. Die Budgets gelten pro Konto und UTC-Kalendertag bzw. -monat. Sie sind keine Abrechnungsgarantie, etwa bei Netzabbrüchen oder abweichenden Grenzen des Anbieters.
 
 ## Betrieb
@@ -64,6 +68,7 @@ Die folgenden optionalen Schlüssel stehen in der ASP.NET-Core-Konfiguration. De
 | `Ai:MonthlyTokens` | 1.000.000 je Konto |
 | `Ai:OperatorInstruction` | Gemeinsame Betreibervorgabe |
 | `Ai:Actions:text`, `Ai:Actions:script`, `Ai:Actions:create`, `Ai:Actions:once`, `Ai:Actions:assist` | Vorgabe für Text, Skriptentwurf, Erweiterungsentwurf, einmalige Aktion oder KI-Vorschläge |
+| `Ai:Actions:userscript`, `Ai:Actions:userscript-ai` | Vorgaben für die JavaScript-Erstellung bzw. KI-Aufrufe aus freigegebenen Skripten |
 | `Ai:ApiKey`, `Ai:BaseUrl`, `Ai:Model` | Einmalige Übernahme einer alten Einzelkonfiguration bei der ersten Profilabfrage. Den alten Schlüssel danach aus der Konfiguration entfernen. |
 
 **Den Tresor und den Schlüsselring von Backups ausschließen.** Im Docker-Stack liegen sie unter `/data/vault` und `/data/keys`. Beide Verzeichnisse beim Aktualisieren unverändert beibehalten, den Zugriff auf den Serverprozess beschränken und bei einer Datenbankwiederherstellung nicht zurücksetzen. Nur die Datenbank sichern. Die Zugangsdaten werden per ASP.NET Core Data Protection verschlüsselt und atomar im Tresor ersetzt. PostgreSQL enthält den zufälligen Verweis und die Profilmetadaten. Bei Verlust des Schlüsselrings oder des Tresors die Profile neu verbinden. Alte verschlüsselte Ergebnisse lassen sich ohne den ursprünglichen Schlüsselring nicht lesen.

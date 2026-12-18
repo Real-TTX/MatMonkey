@@ -5,6 +5,7 @@
     var browsers = new[]
     {
         (Id: "chrome", Name: "Google Chrome", Address: "chrome://extensions", Guide: "https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked"),
+        (Id: "brave", Name: "Brave", Address: "brave://extensions", Guide: "https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md"),
         (Id: "edge", Name: "Microsoft Edge", Address: "edge://extensions", Guide: "https://learn.microsoft.com/de-de/microsoft-edge/extensions/getting-started/extension-sideloading")
     };
     var selected = Request.Headers.UserAgent.ToString().Contains("Edg/", StringComparison.Ordinal) ? "edge" : "chrome";
@@ -16,7 +17,7 @@
                 <img src="/logo.svg" width="56" height="56" alt="" />
                 <div>
                     <h2 class="mat-card__title">MatMonkey für den Desktop</h2>
-                    <p class="mat-card__sub">Chrome und Edge ab Version 138 · @AppVersion.Current</p>
+                    <p class="mat-card__sub">Brave, Chrome und Edge · Chromium ab Version 138 · @AppVersion.Current</p>
                 </div>
             </div>
             <p>Das ZIP enthält die Erweiterung für diesen Server. Entpacke sie in einen dauerhaften Ordner und lade diesen anschließend im Browser.</p>
@@ -70,4 +71,18 @@
     <div class="mat-alert mat-alert--info">
         @Ui.Icon("info")<div class="mat-alert__body">Für Updates entpackst du die neue Version in denselben Ordner und wählst auf der Erweiterungsseite „Neu laden“. <a href="https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md">Anleitung und erstes Skript</a></div>
     </div>
+    <section class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <h2 class="mat-card__title">Dein erstes Skript</h2>
+            <p><a asp-page="/Scripts/CreateScript">Erstelle ein Skript mit KI</a> oder öffne den
+                <a asp-page="/Scripts/Edit" asp-route-template="kleinanzeigen-template-manager">Template Manager für Kleinanzeigen</a>.
+                Prüfe den Quelltext und die Zieladresse. Aktiviere und speichere das Skript.</p>
+            <p>Öffne die Zielseite und synchronisiere deine Skripte im MatMonkey-Popup. Wähle dein Skript aus.
+                Für dauerhaft sichtbare Buttons erlaube „Jetzt und beim Laden starten“.
+                Manuelle Skripte führst du über „Jetzt starten“ aus.</p>
+            <p>Für <code>// @@grant MatMonkey.ai</code> wähle vor dem Start „KI-Zugriff für diese Skriptversion erlauben“.
+                Die Freigabe erlaubt dem Skript, Text und bis zu drei Bilder pro Anfrage an deinen KI-Anbieter zu senden.
+                Prüfe den Code vorab. Jeder Aufruf kann Kosten verursachen. Für Fotos brauchst du ein bildfähiges KI-Modell.</p>
+        </div>
+    </section>
 </div>

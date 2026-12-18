@@ -180,6 +180,17 @@ public static class Scripts
     private static InvalidOperationException Conflict() =>
         new("Das Skript wurde inzwischen geändert oder gelöscht. Lade es erneut, bevor du fortfährst.");
 
+    internal static Task<long> UserScriptDraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, AiResult result,
+        CancellationToken ct, string path = "/", string trigger = "load", string? name = null)
+    {
+        var draft = result.Script ?? throw new AiException("Der JavaScript-Entwurf fehlt.", 502);
+        return WriteAsync(db, user, new Script
+        {
+            Name = string.IsNullOrEmpty(name) ? draft.Name : name, Kind = "js", Origin = origin, Path = path,
+            Trigger = trigger, Enabled = false, Code = draft.Code
+        }, result.RunId, ct);
+    }
+
     internal static Task<long> ToolDraftAsync(NpgsqlDataSource db, ClaimsPrincipal user, string origin, string path,
         ToolPlan plan, long runId, CancellationToken ct)
     {

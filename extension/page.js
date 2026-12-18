@@ -55,16 +55,3 @@ export async function canRunScripts() {
         return false;
     }
 }
-
-export async function execute(tabId, documentId, script) {
-    if (!await canRunScripts()) {
-        throw new Error('Bitte in den Erweiterungsdetails „Nutzerscripts zulassen“ aktivieren.');
-    }
-    const [frame] = await chrome.userScripts.execute({
-        target: { tabId, documentIds: [documentId] },
-        world: 'USER_SCRIPT',
-        worldId: 'matmonkey-' + script.id,
-        js: [{ code: script.code }]
-    });
-    if (!frame || frame.error) throw new Error(frame?.error || 'Skript konnte nicht gestartet werden.');
-}

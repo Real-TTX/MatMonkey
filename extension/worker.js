@@ -1,6 +1,7 @@
-import { aiInput, approvalFor, hostPattern, matches, targetPage, trustedEditUrl } from './policy.js';
+import { aiInput, approvalFor, hostPattern, matches, targetPage, trustedEditUrl, usesScriptAi } from './policy.js';
 import { assertConnected, checkPermissions, disconnect, pair, releaseUnused, request, scheduleSync, settings, synchronize, updateApprovals } from './connection.js';
-import { canRunScripts, execute, inspect } from './page.js';
+import { canRunScripts, inspect } from './page.js';
+import { execute, forgetTab, scriptRequest } from './userscript.js';
 import { isPairingPage } from './pairing.js';
 import { buttonsChanged, displayButtons, openLauncher, pinTool } from './website-buttons.js';
 
@@ -62,6 +63,9 @@ async function handle(message) {
     if (type === 'pair') return pair(message);
     if (type === 'state') return state(tabId);
     if (type === 'pin') return pinTool(message);
+    // Keep the click gesture and finish even if the native prompt closes the popup.
+    if (type === 'approve' && !await chrome.permissions.request({ origins: [hostPattern(page.origin)] }))
+        throw new Error('Zugriff nicht erteilt.');
     const { device } = await settings();
     if (!device) throw new Error('Bitte das Gerät neu verbinden.');
     if (type === 'disconnect') return disconnect(device);
@@ -73,7 +77,7 @@ async function handle(message) {
         throw new Error('Die Seite hat sich geändert. Bitte erneut öffnen.');
     }
     if (type === 'context') return (await inspect(tabId, page, true)).context;
-    if (type === 'dialog' && ['once', 'create', 'saved'].includes(message.mode)) {
+    if (type === 'dialog' && ['once', 'create', 'saved', 'userscript'].includes(message.mode)) {
         const { documentId } = await inspect(tabId, page);
         return openDialog(device, tabId, page, documentId, message.mode, message.hash);
     }
@@ -89,13 +93,27 @@ async function handle(message) {
         }
         const { id, hash, name, origin } = script;
         const consent = script.kind === 'ai' && script.allowContext && message.consent === true;
-        await updateApprovals(device, previous => [...previous.filter(a => a.id !== id), { id, hash, name, origin, consent }]);
+        const scriptAi = usesScriptAi(script);
+        if (scriptAi && message.scriptAi !== true) throw new Error('Gib zuerst den KI-Zugriff für dieses Skript frei.');
+        const { documentId } = await inspect(tabId, page);
+        if (script.kind === 'js' && !await canRunScripts())
+            throw new Error('Bitte in den Erweiterungsdetails „Nutzerscripts zulassen“ aktivieren.');
+        await updateApprovals(device, previous => [...previous.filter(a => a.id !== id), { id, hash, name, origin, consent, scriptAi }]);
+        if (script.kind === 'js') {
+            try {
+                await execute(tabId, documentId, script, device, scriptAi, true);
+            } catch (error) {
+                await updateApprovals(device, previous => previous.filter(item => item.hash !== hash));
+                throw error;
+            }
+        }
         return;
     }
     if (type === 'execute' && script?.kind === 'js') {
         const { documentId } = await inspect(tabId, page);
         await assertConnected(device);
-        await execute(tabId, documentId, script);
+        const automatic = !!approvalFor(script, (await settings()).approvals);
+        await execute(tabId, documentId, script, device, message.scriptAi, automatic);
         return;
     }
     if (type === 'run' || type === 'preview') return runAi(device, page, script, message, type === 'preview');
@@ -110,6 +128,11 @@ async function offerPairing(tab) {
     await chrome.action.openPopup({ windowId: tab.windowId });
     return 'opened';
 }
+
+chrome.runtime.onUserScriptMessage?.addListener((message, sender, reply) => {
+    scriptRequest(sender, message).then(value => reply({ value }), error => reply({ error: error.message }));
+    return true;
+});
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type === 'open-launcher') {
@@ -161,7 +184,7 @@ async function onLoad(tab, buttonsOnly = false) {
                 if (frame.documentId !== documentId) return;
                 await assertConnected(device);
                 if (script.kind === 'js') {
-                    await execute(tab.id, documentId, script);
+                    await execute(tab.id, documentId, script, device, approval.scriptAi, true);
                     items.push({ name, text: 'Ausgeführt' });
                 } else {
                     const { text } = await runAi(device, page, script, {
@@ -196,7 +219,10 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.approvals) buttonsChanged(changes.approvals).catch(() => {});
 });
-chrome.tabs.onRemoved.addListener(tabId => session.remove(resultsKey(tabId)));
+chrome.tabs.onRemoved.addListener(tabId => {
+    session.remove(resultsKey(tabId));
+    forgetTab(tabId).catch(() => {});
+});
 chrome.permissions.onRemoved.addListener(() => checkPermissions());
 chrome.runtime.onStartup.addListener(() => scheduleSync());
 chrome.runtime.onInstalled.addListener(() => scheduleSync());

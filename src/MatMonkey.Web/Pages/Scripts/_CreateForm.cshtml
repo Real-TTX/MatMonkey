@@ -1,0 +1,56 @@
+@model MatMonkey.Web.Pages.Scripts.CreateToolModel
+<form class="mat-form" method="post" id="create-tool" novalidate>
+    <div asp-validation-summary="All" class="mat-alert mat-alert--danger" role="alert"></div>
+    <div class="mat-card"><div class="mat-card__body mat-form__grid">
+        <div class="mat-field mat-field--full">
+            <label class="mat-label" asp-for="Input.Instruction">@(Model.IsScript ? "Was soll dein Skript tun?" : "Was soll deine Erweiterung können?")<span class="mat-req" aria-hidden="true">*</span></label>
+            <textarea class="mat-textarea" asp-for="Input.Instruction" rows="6" required maxlength="6000"
+                      placeholder="Zeige einen Button ‚Template Manager‘ auf der Seite. Öffne beim Klick einen Dialog für Notizen und Fotos. Lass die KI Titel, Preis und Beschreibung vorschlagen. Nach meiner Prüfung übertrage die Angaben und einen optionalen Schlusstext in das Formular."></textarea>
+            <span class="mat-hint">Nenne die Felder möglichst so, wie sie auf der Website heißen. Lass persönliche Daten weg.</span>
+            <span class="mat-error"></span>
+        </div>
+        <div class="mat-field">
+            <label class="mat-label" asp-for="Input.Origin">Website<span class="mat-req" aria-hidden="true">*</span></label>
+            <input class="mat-input" asp-for="Input.Origin" type="url" required maxlength="300" autocomplete="off" placeholder="https://www.kleinanzeigen.de" />
+            <span class="mat-hint">Gib die Adresse einschließlich https:// und ohne Pfad an.</span>
+            <span class="mat-error"></span>
+        </div>
+        <div class="mat-field">
+            <label class="mat-label" asp-for="Input.Path">Pfad beginnt mit<span class="mat-req" aria-hidden="true" hidden="@Model.IsScript">*</span></label>
+            <input class="mat-input" asp-for="Input.Path" required="@(!Model.IsScript)" maxlength="500" placeholder="/" />
+            <span class="mat-hint">Mit / gilt der Entwurf auf der gesamten Website.</span>
+            <span class="mat-error"></span>
+        </div>
+        <div class="mat-field @(Model.IsScript ? "" : "mat-field--full")">
+            <label class="mat-label" asp-for="Input.Name">@(Model.IsScript ? "Skriptname" : "Name auf dem Button")</label>
+            <input class="mat-input" asp-for="Input.Name" maxlength="@(Model.IsScript ? 100 : 80)" placeholder="z. B. Template Manager" />
+            <span class="mat-hint">Lass das Feld frei, damit die KI einen Namen vorschlägt.</span>
+            <span class="mat-error"></span>
+        </div>
+        @if (Model.IsScript)
+        {
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Input.Trigger">Auslöser</label>
+                <select class="mat-select" asp-for="Input.Trigger">
+                    <option value="load">Beim Laden der Seite</option>
+                    <option value="manual">Manuell im Browser</option>
+                </select>
+                <span class="mat-hint">Für einen Button auf der Website wähle „Beim Laden der Seite“ und erlaube den automatischen Start im Browser.</span>
+            </div>
+        }
+    </div></div>
+    <p class="mat-hint">„Entwurf erstellen“ sendet @(Model.IsScript ? "Beschreibung, Website ohne Pfad und Auslöser" : "deine Beschreibung") an deinen KI-Anbieter und kann Kosten verursachen. Der Entwurf bleibt bis zu deiner Freigabe inaktiv. Bestehende Skripte bleiben erhalten.</p>
+    @if (Model.Preview != null)
+    {
+        <div class="mat-field" id="tool-preview">
+            <label class="mat-label" for="prompt">Vollständige Anweisung</label>
+            <textarea class="mat-textarea mat-mono" id="prompt" readonly rows="10">@Model.Preview</textarea>
+        </div>
+    }
+    <div class="mat-btn-row">
+        <button class="mat-btn mat-btn--primary" type="submit" asp-page-handler="Create" id="generate">@Ui.Icon("sparkles")<span>Entwurf erstellen</span></button>
+        <button class="mat-btn mat-btn--secondary" type="submit" asp-page-handler="Preview">@Ui.Icon("eye")<span>Vollständige Anweisung anzeigen</span></button>
+        <a class="mat-btn mat-btn--secondary" href="/">Zurück</a>
+    </div>
+    <div class="mat-loading" id="generating" role="status" hidden><span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>Die KI erstellt deinen Entwurf …</div>
+</form>

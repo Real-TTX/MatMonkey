@@ -119,6 +119,7 @@ public sealed class AiDatabaseTests
             app.Configuration["Ai:MonthlyTokens"] = "1000000";
             await CheckBrowserToolsAsync(sp, db, admin, user, api, ct);
             await CheckWebToolsAsync(sp, db, admin, user, api, ct);
+            await CheckUserScriptsAsync(sp, db, admin, user, api, ct);
             await AiProfiles.DeleteAsync(sp, admin, id, ct);
             Assert.Equal(imported.Id, (await AiProfiles.ActiveAsync(sp, user, ct)).Profile.Id);
             await AiProfiles.DeleteAsync(sp, admin, imported.Id, ct);
@@ -254,6 +255,125 @@ public sealed class AiDatabaseTests
         api.Answers.Enqueue(answer);
         var freshId = await ToolBuilder.CreateAsync(sp, user, fresh, ct);
         Assert.True(await Scripts.GetAsync(db, user, freshId, ct) is { Name: "Inserat", Path: "/", Enabled: false });
+
+        input.Trigger = "manual";
+        var jsPreview = await ToolBuilder.PreviewAsync(sp, user, input, ct, userScript: true);
+        Assert.Contains(source.Origin, jsPreview);
+        Assert.DoesNotContain(source.Path, jsPreview);
+        Assert.DoesNotContain(source.Name, jsPreview);
+        api.Answers.Enqueue(UserScriptTests.Draft);
+        var scriptId = await ToolBuilder.CreateAsync(sp, user, input, ct, userScript: true);
+        Assert.Equal(jsPreview, api.LastPrompt);
+        var js = await Scripts.GetAsync(db, user, scriptId, ct);
+        Assert.NotNull(js);
+        Assert.Equal(source.Path, js.Path);
+        Assert.Equal(source.Name, js.Name);
+        Assert.Equal("manual", js.Trigger);
+        Assert.Equal("js", js.Kind);
+        Assert.Equal(UserScriptTests.Source, js.Code);
+        Assert.False(js.Enabled);
+        Assert.True(await Scripts.GetAsync(db, user, id, ct) is { Revision: 1, Enabled: true, Kind: "ai" });
+        var undo = Assert.Single((await AiJournal.ListAsync(sp, user, null, "userscript", null, 1, ct)).Items);
+        Assert.True(undo.CanUndo);
+        Assert.Null(undo.Result);
+        await AiJournal.UndoAsync(sp, user, undo.Id, ct);
+        Assert.Null(await Scripts.GetAsync(db, user, scriptId, ct));
+    }
+
+    private static async Task CheckUserScriptsAsync(IServiceProvider sp, NpgsqlDataSource db, ClaimsPrincipal admin,
+        ClaimsPrincipal user, FakeProvider api, CancellationToken ct)
+    {
+        const string origin = "https://shop.example.org:8443";
+        var http = new DefaultHttpContext { RequestServices = sp, User = user };
+        http.Request.Scheme = "https";
+        http.Request.Host = new HostString("monkey.example.org");
+        async Task<JsonNode> Call(ExtensionApi.ActionRequest input, bool preview = false)
+        {
+            var output = await ExtensionApi.DispatchAsync(input, http, preview);
+            var response = Assert.IsAssignableFrom<IValueHttpResult>(output);
+            return JsonSerializer.SerializeToNode(response.Value, JsonSerializerOptions.Web)!;
+        }
+
+        var create = new ExtensionApi.ActionRequest("userscript", "Button", origin, "private section", false, null);
+        var count = api.Calls;
+        var prompt = (await Call(create, true))["prompt"]!.ToString();
+        Assert.DoesNotContain("private section", prompt);
+        Assert.Contains("private section", (await Call(create with { Consent = true }, true))["prompt"]!.ToString());
+        Assert.NotNull((await Call(create with { ScriptId = 1 }))["error"]);
+        Assert.NotNull((await Call(create with { Images = [ToolTests.Photo] }))["error"]);
+        Assert.Equal(count, api.Calls);
+        api.Answers.Enqueue(UserScriptTests.Draft);
+        var result = await Call(create);
+        Assert.Equal(prompt, api.LastPrompt);
+        var draft = Assert.Single((await Scripts.ListAsync(db, user, null, "js", null, 1, ct)).Items);
+        var script = (await Scripts.GetAsync(db, user, draft.Id, ct))!;
+        Assert.Equal($"https://monkey.example.org/Scripts/Edit?id={draft.Id}", result["editUrl"]!.ToString());
+        Assert.Equal("Zeigt einen Button.", result["text"]!.ToString());
+        Assert.Null(result["code"]);
+        Assert.False(script.Enabled);
+        Assert.Equal(origin, script.Origin);
+        Assert.Equal("load", script.Trigger);
+        Assert.Equal("/", script.Path);
+        Assert.Equal(UserScriptTests.Source, script.Code);
+        Assert.DoesNotContain(await Scripts.SyncAsync(db, user, ct), item => item.Id == script.Id);
+        var call = new ExtensionApi.ActionRequest("userscript-ai", "Produkt erkennen", origin, null, true,
+            script.Id, 1, null, [ToolTests.Photo], "json");
+        count = api.Calls;
+        Assert.NotNull((await Call(call))["error"]);
+        script.Enabled = true;
+        script.Code = "(async () => {})();";
+        await Scripts.SaveAsync(db, user, script, ct);
+        Assert.NotNull((await Call(call with { Revision = 2 }))["error"]);
+        script.Revision = 2;
+        script.Code = UserScriptTests.Source;
+        await Scripts.SaveAsync(db, user, script, ct);
+        call = call with { Revision = 3 };
+        http.User = admin;
+        Assert.NotNull((await Call(call))["error"]);
+        http.User = user;
+        var actionId = await Scripts.SaveAsync(db, user, new Script
+        {
+            Name = "KI-Aktion", Kind = "ai", Origin = origin, Enabled = true, Code = UserScriptTests.Source
+        }, ct);
+        foreach (var request in new[]
+        {
+            call with { Origin = "https://shop.example.org" }, call with { Revision = null }, call with { Revision = 2 },
+            call with { Consent = false }, call with { ScriptId = null }, call with { Format = "xml" },
+            call with { Context = "private" }, call with { Instruction = new string('x', 12001) },
+            call with { ScriptId = actionId, Revision = 1 }
+        })
+        {
+            Assert.NotNull((await Call(request, true))["error"]);
+            Assert.NotNull((await Call(request))["error"]);
+        }
+        await Assert.ThrowsAsync<AiException>(() => Call(call with { Images = ["https://example.net"] }));
+        var preview = (await Call(call, true))["prompt"]!.ToString();
+        Assert.DoesNotContain(ToolTests.Photo, preview);
+        Assert.DoesNotContain(origin, preview);
+        Assert.DoesNotContain(UserScriptTests.Source, preview);
+        Assert.Equal(count, api.Calls);
+        api.Answers.Enqueue("""{"product":"Beispielartikel","price":100}""");
+        var data = JsonNode.Parse((await Call(call))["text"]!.ToString())!;
+        Assert.Equal(100, data["price"]!.GetValue<int>());
+        Assert.Contains("image_url", api.LastPrompt);
+        api.Answers.Enqueue("""{"text":"Beispielartikel"}""");
+        var text = await Call(call with { Format = "text", Images = null });
+        Assert.Equal("Beispielartikel", text["text"]!.ToString());
+        Assert.Null(text["editUrl"]);
+        var history = (await AiJournal.ListAsync(sp, user, null, "userscript-ai", null, 1, ct)).Items;
+        Assert.Equal(2, history.Count);
+        Assert.All(history, item => { Assert.Null(item.Result); Assert.Equal(91, item.Tokens); });
+        var log = JsonSerializer.Serialize(history);
+        Assert.DoesNotContain("Beispielartikel", log);
+        Assert.DoesNotContain(call.Instruction!, log);
+        Assert.DoesNotContain(ToolTests.Photo, log);
+        api.RejectPhotos = true;
+        var fault = await Assert.ThrowsAsync<AiException>(() => Call(call));
+        Assert.Contains("Bilder", fault.Message);
+        Assert.Equal(count + 3, api.Calls);
+        await Scripts.DeleteAsync(db, user, script.Id, 3, ct);
+        Assert.NotNull((await Call(call))["error"]);
+        Assert.Equal(count + 3, api.Calls);
     }
 
     private static async Task ExecuteAsync(NpgsqlDataSource source, string sql)
@@ -265,6 +385,7 @@ public sealed class AiDatabaseTests
     private sealed class FakeProvider : HttpMessageHandler
     {
         public int Calls { get; private set; }
+        public bool RejectPhotos { get; set; }
         public string? LastPrompt { get; private set; }
         public Queue<string> Answers { get; } = new();
         public int Refreshes { get; private set; }
@@ -282,6 +403,8 @@ public sealed class AiDatabaseTests
                     var doc = await request.Content!.ReadFromJsonAsync<JsonObject>(cancellationToken);
                     if (++Calls == 1) return Json(new { error = "max_tokens unsupported" }, HttpStatusCode.BadRequest);
                     LastPrompt = doc!["messages"]![0]!["content"] + "\n\n" + doc["messages"]![1]!["content"];
+                    if (RejectPhotos && LastPrompt.Contains("image_url"))
+                        return Json(new { error = "images unsupported" }, HttpStatusCode.BadRequest);
                     if (!Answers.TryDequeue(out var content))
                     {
                         Assert.Equal(16000, (int)doc!["max_completion_tokens"]!);

@@ -23,15 +23,15 @@ docker compose -f docker-compose.local.yml up -d --build
 3. Klicke im Web auf **Browser verbinden**. Falls sich das Popup nicht öffnet, klicke im selben Tab auf das MatMonkey-Symbol. Die Erweiterung übernimmt Serveradresse und Einmalcode. Prüfe Adresse und Gerätenamen und bestätige mit **Verbinden**. Der Code gilt fünf Minuten und der Gerätezugang 90 Tage.
 4. Öffne im **Skript-Store** die Vorlage **Externe Links**. Gib eine Website wie `https://example.org` ein, prüfe den Quelltext, aktiviere und speichere das Skript. Öffne die Website und starte das Skript im Popup. Ein Pfeil markiert jeden externen Link.
 
-Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der aktuellen Website. Die Freigabe automatischer Skripte gilt nur für die geprüfte Fassung. Nach einer Änderung musst du sie erneut bestätigen. Die Skripte laufen in der isolierten Umgebung der User Scripts API. Der erste Stand unterstützt JavaScript ohne spezielle GM-APIs, externe Abhängigkeiten oder Userscript-Metadatenblöcke.
+Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der aktuellen Website. Die Freigabe automatischer Skripte gilt nur für die geprüfte Fassung. Nach einer Änderung musst du sie erneut bestätigen. Die Skripte laufen in der isolierten Umgebung der User Scripts API. Website, Pfad und Auslöser legst du im Editor fest. Die Kommentarzeile `// @grant MatMonkey.ai` fordert optional Zugriff auf die [KI-Schnittstelle für Text und Bilder](docs/extension.md#ki-im-userscript) an.
 
 ## Mit KI auf einer Website arbeiten
 
-Unter **Meine Skripte → Mit KI erstellen** beschreibst du deine Erweiterung und gibst die Website an. Eine gespeicherte KI-Aktion kannst du mit **Als Erweiterung erstellen** als Vorlage übernehmen. Prüfe den Dialogentwurf, aktiviere ihn und speichere ihn. Öffne auf der Zielseite **MatMonkey → Skripte → Button auf Website anzeigen**. Nach deiner Freigabe öffnest du den Dialog direkt über seinen Button rechts unten auf der Website. [Anleitung für Website-Buttons](docs/extension.md#button-auf-der-website)
+Öffne auf der Zielseite **MatMonkey → Skripte → Mit KI erstellen**. Beschreibe, was das JavaScript dort tun soll und wann es die KI aufrufen darf. Für die Zuordnung zu Formularfeldern kannst du der KI die Feldnamen freigeben. Prüfe den erzeugten Code, aktiviere ihn und speichere ihn. Für einen dauerhaften Button wählst du im Popup das neue Skript und **Jetzt und beim Laden starten**. [Anleitung für Userscripts](docs/extension.md#userscript-erstellen)
 
-Im Popup unter **KI → Erweiterung erstellen** kannst du für den Entwurf auch die Feldnamen der offenen Seite freigeben. Für eine **Einmalige Aktion** kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**.
+Im Web kannst du unter **Meine Skripte → Mit KI erstellen** die Website selbst angeben. Für eine **Einmalige Aktion** im Popup kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**.
 
-Im **Skript-Store** findest du den [Kleinanzeigen-Anzeigenmanager](docs/extension.md#kleinanzeigen-anzeigenmanager). Er kann aus Notizen und bis zu drei Fotos Titel, Beschreibung und einen geschätzten Preis vorschlagen. Du wählst einen Schlusstext, kontrollierst die Zielfelder und überträgst die Angaben. Die Veröffentlichung bleibt bei dir.
+Im **Skript-Store** findest du den [Template Manager für Kleinanzeigen](docs/extension.md#template-manager-für-kleinanzeigen). Das [Userscript](scripts/kleinanzeigen-template-manager.user.js) öffnet seinen Dialog direkt auf der Website. Es kann aus Stichpunkten und bis zu drei Fotos Titel, Beschreibung und einen geschätzten Preis vorschlagen. Du wählst einen Schlusstext, prüfst die Angaben und überträgst sie. Die Veröffentlichung bleibt bei dir.
 
 ## Docker-Stacks
 

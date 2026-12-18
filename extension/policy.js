@@ -37,7 +37,8 @@ export async function review(script) {
     if (!Number.isSafeInteger(id) || id < 1 || typeof name !== 'string' ||
         !webPage(origin) || webPage(origin).origin !== origin ||
         typeof path !== 'string' || !path.startsWith('/') || /[?#*\\]/.test(path) || !['js', 'ai', 'tool'].includes(kind) ||
-        (kind === 'tool' && (trigger !== 'manual' || !Number.isSafeInteger(revision) || revision < 1 || code?.length > 40000)) ||
+        (kind === 'tool' && (trigger !== 'manual' || code?.length > 40000)) ||
+        ((kind === 'tool' || usesScriptAi(script)) && (!Number.isSafeInteger(revision) || revision < 1)) ||
         !['manual', 'load'].includes(trigger) || typeof code !== 'string' || !code.trim() ||
         typeof allowContext !== 'boolean') throw new Error('Ungültiges Skript vom Server.');
     const data = JSON.stringify([id, revision, name, origin, path, kind, trigger, code, allowContext]);
@@ -48,11 +49,16 @@ export async function review(script) {
     return { id, revision, name, origin, path: prefix, kind, trigger, code, allowContext, hash };
 }
 
+export function usesScriptAi(script) {
+    return script.kind === 'js' && /^[ \t]*\/\/[ \t]*@grant[ \t]+MatMonkey\.ai[ \t]*$/m.test(script.code);
+}
+
 export function approvalFor(script, approvals) {
     const launcher = script.kind === 'tool' && script.trigger === 'manual';
     if (!launcher && script.trigger !== 'load') return undefined;
     return approvals.find(a => a.id === script.id && a.hash === script.hash && a.origin === script.origin &&
-        (a.launcher === true) === launcher && (!launcher || a.path === script.path));
+        (a.launcher === true) === launcher && (!launcher || a.path === script.path) &&
+        (!usesScriptAi(script) || a.scriptAi === true));
 }
 
 export function aiInput(page, script, options) {
@@ -67,7 +73,7 @@ export function aiInput(page, script, options) {
     return {
         scriptId: script?.id,
         revision: script?.revision,
-        action: !script && options.action === 'script' ? 'script' : 'text',
+        action: !script && ['script', 'userscript'].includes(options.action) ? options.action : 'text',
         instruction,
         origin: page.origin,
         consent,

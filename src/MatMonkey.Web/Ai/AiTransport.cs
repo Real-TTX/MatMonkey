@@ -92,14 +92,15 @@ internal static class AiTransport
             ["response_format"] = new JsonObject { ["type"] = "json_object" }
         };
 
-        var body = await SendAsync(sp, target, account ? "responses" : "chat/completions", request, warn, ct);
+        var body = await SendAsync(sp, target, account ? "responses" : "chat/completions", request, warn, ct, prompt.RequireImages);
         var omitted = prompt.Images.Count > 0 && UserMessage(request)?["content"] is not JsonArray;
         if (account) return ReadStream(body) with { ImagesOmitted = omitted };
         var json = JsonNode.Parse(body);
         var answer = (json?["choices"] as JsonArray)?.FirstOrDefault();
         var text = answer?["message"]?["content"]?.ToString();
-        if (string.IsNullOrWhiteSpace(text))
-            throw new AiException(answer?["finish_reason"]?.ToString() switch
+        var finishReason = answer?["finish_reason"]?.ToString();
+        if (string.IsNullOrWhiteSpace(text) || finishReason is "length" or "content_filter")
+            throw new AiException(finishReason switch
             {
                 "length" => "Das Modell hat das Token-Limit ausgeschöpft. Bitte die Anfrage kürzen.",
                 "content_filter" => "Der Inhaltsfilter des Anbieters hat die Antwort blockiert.",
@@ -142,7 +143,7 @@ internal static class AiTransport
         int.TryParse(item?["usage"]?["total_tokens"]?.ToString(), out var tokens) && tokens > 0 ? tokens : null;
 
     private static async Task<string> SendAsync(IServiceProvider sp, AiTarget target, string path, JsonObject? payload,
-        Func<string, Task>? warn, CancellationToken ct)
+        Func<string, Task>? warn, CancellationToken ct, bool requireImages = false)
     {
         using var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient(AiSetup.Client);
         var profile = target.Profile;
@@ -183,6 +184,8 @@ internal static class AiTransport
 
                 if (status is 400 or 422 or 502 && payload != null && RemoveUnsupportedImages(payload, body))
                 {
+                    if (requireImages)
+                        throw new AiException("Das aktive Modell hat die Bilder abgelehnt. Wähle ein bildfähiges Modell.", 502);
                     if (warn != null) await warn("Anbieter hat Bilder abgelehnt. Neuer Versuch nur mit Text.");
                     continue;
                 }

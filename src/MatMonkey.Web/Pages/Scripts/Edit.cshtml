@@ -43,13 +43,21 @@
                         <span data-show-if="#Input_Kind" data-show-value="tool">Erweiterung als JSON</span>
                     </label>
                     <textarea asp-for="Input.Code" class="mat-textarea mat-mono script-code" spellcheck="false" autocapitalize="off" required rows="12" maxlength="100000"></textarea>
-                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">JavaScript kann Seiteninhalte lesen und verändern. Führe nur geprüften Code aus.</span>
+                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">
+                        JavaScript kann Seiteninhalte lesen und verändern. Prüfe den Code und alle Daten, die das Skript überträgt.
+                        Mit der Kommentarzeile <code>// @@grant MatMonkey.ai</code> darf das Skript nach deiner Freigabe im Browser
+                        Texte und Bilder an deinen KI-Anbieter senden. Jeder Aufruf kann Kosten verursachen.
+                        In einem asynchronen Klick-Handler erhältst du beispielsweise mit
+                        <code>await MatMonkey.ai({ prompt: "Beschreibe den Artikel", images: [...auswahl.files].slice(0, 3), format: "text" })</code>
+                        einen Text. Bilder sind optional. Mit <code>format: "json"</code> erhältst du ein Objekt.
+                    </span>
                     <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="ai">
                         Eine KI-Aktion liefert eine Textantwort. Maximal 2.000 Zeichen.
                         @if (Model.Input is { Kind: "ai", Id: > 0 })
                         {
-                            <a asp-page="CreateTool" asp-route-source="@Model.Input.Id">Als Erweiterung erstellen</a>
-                            <text>übernimmt die gespeicherte Anweisung für einen neuen Dialog.</text>
+                            <text>Übernimm die gespeicherte Anweisung </text>
+                            <a asp-page="CreateScript" asp-route-source="@Model.Input.Id">für ein neues Skript</a>
+                            <text> oder </text><a asp-page="CreateTool" asp-route-source="@Model.Input.Id">für einen Dialog</a><text>.</text>
                         }
                     </span>
                     <span class="mat-error"></span>
@@ -81,6 +89,10 @@
         </div>
     </div>
     <label class="mat-check"><input asp-for="Input.Enabled" /><span class="mat-check__text">Aktivieren und an verbundene Browser übertragen</span></label>
+    <p class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">
+        Wähle unter „Ausführung“ den Pfad und den Auslöser. Für einen automatischen Start öffne nach dem Speichern MatMonkey auf der Website,
+        synchronisiere deine Skripte und erlaube beim gewünschten Skript „Jetzt und beim Laden starten“.
+    </p>
     <p class="mat-hint" data-show-if="#Input_Kind" data-show-value="tool">Aktiviere und speichere die Erweiterung. Öffne dann die Zielseite und wähle im MatMonkey-Popup unter „Skripte“ einmal „Button auf Website anzeigen“.</p>
     <div class="mat-btn-row">
         <button class="mat-btn mat-btn--primary" type="submit">@Ui.Icon("save")<span>Speichern</span></button>
