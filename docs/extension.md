@@ -1,6 +1,6 @@
 # MatMonkey im Browser
 
-Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser wie aktuelle Edge-Versionen gedacht. Sie nutzt Manifest V3 und die native [User Scripts API](https://developer.chrome.com/docs/extensions/reference/api/userScripts). Installiere sie in dem Browserprofil, in dem deine Skripte laufen sollen.
+Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser wie Brave und Edge gedacht. Sie nutzt Manifest V3 und die native [User Scripts API](https://developer.chrome.com/docs/extensions/reference/api/userScripts). Installiere sie in dem Browserprofil, in dem deine Skripte laufen sollen.
 
 [Erweiterung herunterladen (ZIP)](https://github.com/Real-TTX/MatMonkey/releases/latest/download/MatMonkey.zip) · [Installationsassistent auf dem lokalen Server](http://localhost:8097/Install)
 
@@ -8,7 +8,7 @@ Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser w
 
 ## Browser verbinden
 
-1. Starte MatMonkey und melde dich im Web an. Öffne im Menü **Erweiterung installieren** und lade das ZIP über **Erweiterung herunterladen**. Über die Reiter wechselst du zwischen den Anleitungen für Chrome und Edge.
+1. Starte MatMonkey und melde dich im Web an. Öffne im Menü **Erweiterung installieren** und lade das ZIP über **Erweiterung herunterladen**. Über die Reiter wechselst du zwischen den Anleitungen für Chrome, Brave und Edge.
 2. Entpacke die Erweiterung aus dem Build oder verwende den Ordner [extension](../extension) des Repositorys. Öffne `chrome://extensions`, `brave://extensions` oder `edge://extensions`, aktiviere den Entwicklermodus und wähle **Entpackte Erweiterung laden**. Wähle den Ordner mit der `manifest.json`.
 3. Aktiviere in den Details der Erweiterung **Nutzerscripts zulassen** (englisch *Allow User Scripts*). Die Bezeichnung hängt vom Browser ab. Falls die Einstellung erst später aktiviert wurde, lade die Erweiterung neu.
 4. Klicke im Web auf **Browser verbinden**. Auf [monkey.rltx.de](https://monkey.rltx.de/Devices) öffnet sich die Erweiterung automatisch. Bei einer eigenen Installation oder falls das Popup geschlossen bleibt, klicke im selben Tab auf das MatMonkey-Symbol.
@@ -17,6 +17,34 @@ Die Erweiterung ist für Chrome ab Version 138 und kompatible Chromium-Browser w
 Der Code gilt fünf Minuten. Bei einer Änderung der Serveradresse löscht die Erweiterung den übernommenen Code aus dem Formular. Du kannst Adresse und Code auch von Hand übertragen. Lokal lautet die Adresse `http://localhost:8097`, für andere Rechner ist HTTPS ohne Unterpfad erforderlich. Die Erweiterung merkt sich manuelle Eingaben für Adresse und Gerätenamen bis zur Kopplung oder zum Ende der Browsersitzung. Sie speichert den Code nicht.
 
 Bei einem Update mit derselben entpackten Erweiterung kannst du die Dateien im gleichen Ordner ersetzen und die Erweiterung neu laden. **Gerät → Trennen** entfernt die lokale Anmeldung und fordert beim Server den Widerruf an. Ist er offline, widerrufe das Gerät später auch im Web. Die Anmeldung endet außerdem nach 90 Tagen.
+
+## Automatische Updates für Brave unter Windows
+
+MatMonkey synchronisiert deine Userscripts regelmäßig. Für geänderten Skriptcode prüfst du die Freigabe erneut. Die entpackte Erweiterung selbst kannst du optional mit dem [Windows-Updater](../tools/Update-MatMonkeyBrave.ps1) aktualisieren.
+
+Der Updater ist für die offizielle Installation von **monkey.rltx.de** im Ordner `%LOCALAPPDATA%\MatMonkey\extension` vorgesehen. Die `manifest.json` muss direkt darin liegen. Verwende den Ordner nur für diese Brave-Installation. Bei einem anderen Speicherort oder eigenen Änderungen bleib beim manuellen Update im bisherigen Ordner.
+
+1. Öffne eine regulär installierte PowerShell ab Version 7.2 im ausgecheckten MatMonkey-Repository. Prüfe das Skript unter `tools`. Der folgende Aufruf liest nur die lokale Version und prüft das Paket.
+
+   ```powershell
+   ./tools/Update-MatMonkeyBrave.ps1
+   ```
+
+2. Bei `current` ist die Installation aktuell, bei `available` liegt ein geprüftes Update bereit. Mit diesem Befehl richtest du die Aufgabe für dein Windows-Konto ein.
+
+   ```powershell
+   ./tools/Update-MatMonkeyBrave.ps1 -Mode Install
+   ```
+
+3. Die Aufgabe läuft alle 15 Minuten, solange du angemeldet bist. Läuft noch ein Brave-Prozess, wartet das Update bis zum nächsten Durchlauf. Alternativ kannst du bei geschlossenem Brave mit `-Mode Run` einmalig aktualisieren. Die neue Version ist beim nächsten Start verfügbar.
+
+Die Aufgabe vergleicht die Live-Version und die SHA-256-Prüfsumme der ZIP-Datei mit dem zugehörigen stabilen GitHub-Release. Sie überspringt ältere Versionen. Bei Änderungen an Berechtigungen oder anderen Funktionsangaben im Manifest, abweichenden lokalen Dateien oder Fehlern ist eine manuelle Prüfung nötig. Unter `%LOCALAPPDATA%\MatMonkey` bleibt pro Update eine Sicherung des bisherigen Ordners erhalten. Die Erweiterung erhält keine zusätzlichen Rechte. Die Aufgabe aktualisiert ausschließlich die Erweiterung.
+
+Zum Abschalten führst du in PowerShell den folgenden Befehl aus. Er entfernt die geplante Aufgabe. Erweiterung, Updater-Datei, Sicherungen und Browserprofil bleiben erhalten.
+
+```powershell
+& "$env:LOCALAPPDATA\MatMonkey\Update-MatMonkeyBrave.ps1" -Mode Uninstall
+```
 
 ## Erstes Skript testen
 

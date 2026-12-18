@@ -69,7 +69,12 @@
         }
     </div>
     <div class="mat-alert mat-alert--info">
-        @Ui.Icon("info")<div class="mat-alert__body">Für Updates entpackst du die neue Version in denselben Ordner und wählst auf der Erweiterungsseite „Neu laden“. <a href="https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md">Anleitung und erstes Skript</a></div>
+        @Ui.Icon("info")<div class="mat-alert__body">Für Updates entpackst du die neue Version in denselben Ordner und wählst auf der Erweiterungsseite „Neu laden“. <a href="https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md">Anleitung und erstes Skript</a>
+            @if (Request.Host.Host == "monkey.rltx.de")
+            {
+                <p>Für Brave unter Windows kannst du <a href="https://github.com/Real-TTX/MatMonkey/blob/main/docs/extension.md#automatische-updates-für-brave-unter-windows">automatische Updates einrichten</a>. Die optionale Windows-Aufgabe wechselt die Version, wenn Brave geschlossen ist.</p>
+            }
+        </div>
     </div>
     <section class="mat-card">
         <div class="mat-card__body mat-stack">

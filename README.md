@@ -4,7 +4,7 @@
 
 Mit MatMonkey verwaltest du Userskripte auf deinem eigenen Server. Die Browsererweiterung führt sie manuell oder beim Laden einer freigegebenen Website aus. Mit KI kannst du außerdem einmalige Aktionen planen und eigene Dialoge für wiederkehrende Aufgaben erstellen.
 
-**[Erweiterung herunterladen (ZIP)](https://github.com/Real-TTX/MatMonkey/releases/latest/download/MatMonkey.zip)** · [Installationsanleitung für Chrome und Edge](docs/extension.md) · [Lokaler Installationsassistent](http://localhost:8097/Install)
+**[Erweiterung herunterladen (ZIP)](https://github.com/Real-TTX/MatMonkey/releases/latest/download/MatMonkey.zip)** · [Anleitung für Chrome, Brave und Edge](docs/extension.md) · [Automatische Updates für Brave unter Windows](docs/extension.md#automatische-updates-für-brave-unter-windows) · [Lokaler Installationsassistent](http://localhost:8097/Install)
 
 ![Vorlagen im Skript-Store](docs/store.png)
 

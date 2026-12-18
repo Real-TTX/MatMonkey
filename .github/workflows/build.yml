@@ -39,6 +39,9 @@ jobs:
           node --test tests/extension/*.mjs
           for script in extension/*.js; do node --check "$script"; done
           for file in docker-compose*.yml; do docker compose -f "$file" config --quiet; done
+      - name: Verify the optional Brave updater with offline fixtures
+        shell: pwsh
+        run: ./tests/updater/Brave.Tests.ps1
 
   package:
     needs: verify
