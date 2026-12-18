@@ -18,7 +18,7 @@ public static class Store
     private static readonly Template[] Templates =
     [
         new("kleinanzeigen-template-manager", "Kleinanzeigen · Template Manager", "code", "JavaScript",
-            "Öffne deine Vorlagen direkt auf Kleinanzeigen. Lass die KI Fotos und Notizen auswerten, prüfe Titel, Preis und Beschreibung und übertrage sie mit deinem Schlusstext.",
+            "Speichere Vorlagen direkt auf Kleinanzeigen im Browser. Lass die KI bis zu 12 Fotos in Dreiergruppen auswerten und übertrage Titel, Preis und Beschreibung mit deinem Schlusstext.",
             TemplateManager(), "https://www.kleinanzeigen.de", "load"),
         new("kleinanzeigen", "Kleinanzeigen · Anzeigenmanager", "sparkles", "Erweiterungen",
             "Erstelle aus Fotos oder Stichpunkten einen Inseratsentwurf mit Titel, Beschreibung, Preisvorschlag und optionalem Schlusstext.", """

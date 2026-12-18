@@ -32,6 +32,18 @@
             <span class="mat-error" id="goal-error"></span>
           </div>
           <div class="mat-stack mat-stack--sm">
+            <div class="mat-stack mat-stack--sm" id="code-permission" hidden>
+              <details>
+                <summary id="code-title">Quelltext anzeigen</summary>
+                <pre id="current-code"></pre>
+              </details>
+              <label class="mat-check">
+                <input id="share-code" type="checkbox">
+                <span class="mat-check__text">Quelltext für die Bearbeitung mit KI freigeben
+                  <span class="mat-hint">Beim Erstellen erhält dein KI-Anbieter den vollständigen gespeicherten Code. Prüfe ihn vorher auf Zugangsdaten und private Inhalte. Lokale Skriptdaten und Fotos bleiben im Browser.</span>
+                </span>
+              </label>
+            </div>
             <label class="mat-check">
               <input id="share-fields" type="checkbox">
               <span class="mat-check__text">Formularstruktur freigeben
@@ -71,7 +83,7 @@
           <p class="mat-hint" id="draft-hint">Aktiviere und speichere den Entwurf. Öffne danach MatMonkey auf der Zielseite und wähle unter „Skripte“ die Option „Button auf Website anzeigen“.</p>
           <div class="mat-btn-row">
             <a id="draft-link" class="mat-btn mat-btn--primary" target="_blank" rel="noopener noreferrer">
-              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-edit"></use></svg>Entwurf prüfen und aktivieren
+              <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-edit"></use></svg><span id="draft-link-text">Entwurf prüfen und aktivieren</span>
             </a>
             <button type="button" id="restart" class="mat-btn mat-btn--secondary">Neuer Entwurf</button>
           </div>

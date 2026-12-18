@@ -45,6 +45,17 @@ public static class Library
                 END IF;
             END $upgrade$;
             CREATE INDEX IF NOT EXISTS "ScriptsByOwner" ON "Scripts" ("OwnerId","Enabled");
+            CREATE TABLE IF NOT EXISTS "ScriptChanges" (
+                "Id" bigint PRIMARY KEY,
+                "ScriptId" bigint NOT NULL REFERENCES "Scripts"("Id") ON DELETE CASCADE,
+                "Revision" bigint NOT NULL,
+                "Patch" text NOT NULL,
+                "CreateDate" timestamptz NOT NULL DEFAULT now(),
+                "CreateUserId" bigint NOT NULL,
+                "UpdateDate" timestamptz NOT NULL DEFAULT now(),
+                "UpdateUserId" bigint NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "ChangesByScript" ON "ScriptChanges" ("ScriptId");
             CREATE TABLE IF NOT EXISTS "Devices" (
                 "Id" bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 "OwnerId" bigint NOT NULL REFERENCES "Users"("Id") ON DELETE CASCADE,

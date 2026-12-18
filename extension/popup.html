@@ -71,6 +71,9 @@
         </div>
         <article class="mat-stack" id="review" hidden>
           <h2 id="title"></h2>
+          <button id="edit-ai" type="button" class="mat-btn mat-btn--secondary" hidden>
+            <svg class="mat-icon" aria-hidden="true"><use href="#mat-i-sparkles"></use></svg>Mit KI bearbeiten
+          </button>
           <div class="mat-field">
             <span class="mat-label" id="source-label"></span>
             <pre id="source"></pre>
@@ -80,8 +83,9 @@
           <p class="mat-hint" id="scope"></p>
           <label id="script-ai-grant" class="mat-check" hidden>
             <input id="allow-script-ai" type="checkbox">
-            <span class="mat-check__text">KI-Zugriff für diese Skriptversion erlauben
-              <span class="mat-hint">Das Skript darf Texte, Seiteninhalte und Bilder an deinen KI-Anbieter senden. Jeder Aufruf kann Kosten verursachen.</span>
+            <span class="mat-check__text"><span id="access-label"></span>
+              <span class="mat-hint" id="ai-hint">Das Skript darf Texte, Seiteninhalte und Bilder an deinen KI-Anbieter senden. Jeder Aufruf kann Kosten verursachen.</span>
+              <span class="mat-hint" id="storage-hint">Das Skript darf lokale Daten früherer Versionen lesen und bis zu 8 MiB im Browser speichern. Beim Trennen werden sie gelöscht.</span>
             </span>
           </label>
           <div id="automatic" class="mat-stack mat-stack--sm" hidden>
@@ -155,6 +159,7 @@
           <span class="mat-btn-row__spacer"></span>
           <button id="disconnect" class="mat-btn mat-btn--danger">Trennen</button>
         </div>
+        <p class="mat-hint">Beim Trennen oder Ablauf der Kopplung werden lokale Skriptdaten gelöscht. Sichere wichtige Entwürfe vorher.</p>
       </section>
       <section id="output" class="mat-stack mat-stack--sm" tabindex="-1" hidden>
         <h3 id="output-title"></h3>

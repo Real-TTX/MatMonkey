@@ -120,6 +120,7 @@ public sealed class AiDatabaseTests
             await CheckBrowserToolsAsync(sp, db, admin, user, api, ct);
             await CheckWebToolsAsync(sp, db, admin, user, api, ct);
             await CheckUserScriptsAsync(sp, db, admin, user, api, ct);
+            await CheckScriptEditsAsync(sp, db, admin, user, api, ct);
             await AiProfiles.DeleteAsync(sp, admin, id, ct);
             Assert.Equal(imported.Id, (await AiProfiles.ActiveAsync(sp, user, ct)).Profile.Id);
             await AiProfiles.DeleteAsync(sp, admin, imported.Id, ct);
@@ -374,6 +375,119 @@ public sealed class AiDatabaseTests
         await Scripts.DeleteAsync(db, user, script.Id, 3, ct);
         Assert.NotNull((await Call(call))["error"]);
         Assert.Equal(count + 3, api.Calls);
+    }
+
+    private static async Task CheckScriptEditsAsync(IServiceProvider sp, NpgsqlDataSource db, ClaimsPrincipal admin,
+        ClaimsPrincipal user, FakeProvider api, CancellationToken ct)
+    {
+        var http = new DefaultHttpContext { RequestServices = sp, User = user };
+        http.Request.Scheme = "https";
+        http.Request.Host = new HostString("monkey.example.org");
+        async Task<JsonNode> Call(ExtensionApi.ActionRequest input, bool preview = false)
+        {
+            var output = await ExtensionApi.DispatchAsync(input, http, preview);
+            var response = Assert.IsAssignableFrom<IValueHttpResult>(output);
+            return JsonSerializer.SerializeToNode(response.Value, JsonSerializerOptions.Web)!;
+        }
+
+        var script = new Script
+        {
+            Name = "Manager", Origin = "https://example.com", Path = "/profile/", Trigger = "load",
+            Enabled = true, Code = ScriptEditTests.Original
+        };
+        script.Id = await Scripts.SaveAsync(db, user, script, ct);
+        var request = new ExtensionApi.ActionRequest("userscript-edit", "Ändere die Beschriftung.", script.Origin,
+            "Vertraulicher Kontext", true, script.Id, 1);
+        var calls = api.Calls;
+        http.User = admin;
+        Assert.NotNull((await Call(request))["error"]);
+        var source = (await Scripts.GetAsync(db, user, script.Id, ct))!;
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.RequestAsync(sp, admin, UserScriptInput.Edit(source),
+            "Ändern", null, true, ct));
+        source.Code += "\n// ungespeichert";
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.RequestAsync(sp, user, UserScriptInput.Edit(source),
+            "Ändern", null, true, ct));
+        http.User = user;
+        var aiAction = await Scripts.SaveAsync(db, user, new Script
+        {
+            Name = "Andere Art", Origin = script.Origin, Kind = "ai", Code = "Test", Enabled = true
+        }, ct);
+        foreach (var denied in new[]
+        {
+            request with { Consent = false }, request with { Revision = 2 }, request with { Revision = null },
+            request with { ScriptId = null }, request with { ScriptId = aiAction }, request with { Origin = "https://example.net" },
+            request with { Images = [ToolTests.Photo] }, request with { Instruction = new string('x', 6001) }
+        })
+        {
+            Assert.NotNull((await Call(denied, true))["error"]);
+            Assert.NotNull((await Call(denied))["error"]);
+        }
+        var preview = (await Call(request, true))["prompt"]!.ToString();
+        Assert.Contains("btn.title", preview);
+        Assert.Contains(request.Context!, preview);
+        Assert.DoesNotContain(script.Path, preview);
+        Assert.Equal(calls, api.Calls);
+        api.Answers.Enqueue(ScriptEditTests.Answer.Replace("Vorher", "unbekannt"));
+        await Assert.ThrowsAsync<AiException>(() => Call(request));
+        api.Answers.Enqueue(ScriptEditTests.Answer);
+        var response = await Call(request);
+        Assert.Equal(preview, api.LastPrompt);
+        Assert.Equal("Button umbenannt", response["text"]!.ToString());
+        var history = (await AiJournal.ListAsync(sp, user, null, "userscript-edit", null, 1, ct)).Items;
+        var pending = Assert.Single(history, h => h.CanReview);
+        Assert.All(history, h => Assert.Null(h.Result));
+        Assert.DoesNotContain("btn.title", JsonSerializer.Serialize(history));
+        Assert.DoesNotContain(request.Context!, JsonSerializer.Serialize(history));
+        Assert.Equal($"https://monkey.example.org/Scripts/Review?id={pending.Id}", response["editUrl"]!.ToString());
+        Assert.Null(await ScriptEdits.GetAsync(db, admin, pending.Id, ct));
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.ApplyAsync(db, admin, pending.Id, true, ct));
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.DiscardAsync(db, admin, pending.Id, ct));
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.ApplyAsync(db, user, pending.Id, false, ct));
+        var review = await ScriptEdits.GetAsync(db, user, pending.Id, ct);
+        Assert.NotNull(review);
+        Assert.Contains("Nachher", review.Patch.Code);
+        Assert.Equal(script.Code, Assert.Single(await Scripts.SyncAsync(db, user, ct), item => item.Id == script.Id).Code);
+        Assert.Equal(script.Id, await ScriptEdits.ApplyAsync(db, user, pending.Id, true, ct));
+        var updated = (await Scripts.GetAsync(db, user, script.Id, ct))!;
+        Assert.Equal(review.Patch.Code, updated.Code);
+        Assert.Equal(2, updated.Revision);
+        Assert.Equal(script.Path, updated.Path);
+        Assert.Equal(script.Trigger, updated.Trigger);
+        Assert.True(updated.Enabled);
+        Assert.Null(await ScriptEdits.GetAsync(db, user, pending.Id, ct));
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.ApplyAsync(db, user, pending.Id, true, ct));
+        updated.Enabled = false;
+        updated.Code = script.Code;
+        await Scripts.SaveAsync(db, user, updated, ct);
+        Assert.NotNull((await Call(request with { Revision = 3 }))["error"]);
+
+        async Task<long> WebEdit()
+        {
+            var saved = await Scripts.GetAsync(db, user, script.Id, ct);
+            api.Answers.Enqueue(ScriptEditTests.Answer);
+            return (await ScriptEdits.RequestAsync(sp, user, UserScriptInput.Edit(saved!), "Ändern", null, true, ct)).RunId;
+        }
+        var discarded = await WebEdit();
+        await ScriptEdits.DiscardAsync(db, user, discarded, ct);
+        Assert.Null(await ScriptEdits.GetAsync(db, user, discarded, ct));
+        var stale = await WebEdit();
+        updated.Name = "Geändert";
+        updated.Revision = 3;
+        await Scripts.SaveAsync(db, user, updated, ct);
+        await Assert.ThrowsAsync<AiException>(() => ScriptEdits.ApplyAsync(db, user, stale, true, ct));
+        var first = await WebEdit();
+        var second = await WebEdit();
+        async Task<bool> TryAccept(long proposal)
+        {
+            try { return await ScriptEdits.ApplyAsync(db, user, proposal, true, ct) == script.Id; }
+            catch (InvalidOperationException) { return false; }
+        }
+        var accepted = await Task.WhenAll(TryAccept(first), TryAccept(second));
+        Assert.Single(accepted, success => success);
+        Assert.Null(await ScriptEdits.GetAsync(db, user, first, ct));
+        Assert.Null(await ScriptEdits.GetAsync(db, user, second, ct));
+        Assert.True(await Scripts.GetAsync(db, user, script.Id, ct) is { Revision: 5, Enabled: false, Name: "Geändert" });
+        Assert.DoesNotContain(await Scripts.SyncAsync(db, user, ct), item => item.Id == script.Id);
     }
 
     private static async Task ExecuteAsync(NpgsqlDataSource source, string sql)

@@ -9,6 +9,7 @@ public sealed record AiResult(string Text, string? Effect, string? Selector, lon
 {
     internal ToolPlan? Tool { get; init; }
     internal UserScriptDraft? Script { get; init; }
+    internal ScriptPatch? Patch { get; init; }
     internal IReadOnlyDictionary<string, string>? Values { get; init; }
 }
 
@@ -25,11 +26,13 @@ internal sealed record AiPrompt(string System, string Request)
     internal static AiPrompt Build(IConfiguration config, string? website, string action, string instruction, string? context,
         bool consent, ToolInput? input = null, UserScriptInput? script = null)
     {
-        if (action is not ("script" or "text" or "create" or "once" or "assist" or "userscript" or "userscript-ai") ||
-            (action == "assist") != (input != null) || (action is "userscript" or "userscript-ai") != (script != null) ||
+        if (action is not ("script" or "text" or "create" or "once" or "assist" or "userscript" or "userscript-ai" or "userscript-edit") ||
+            (action == "assist") != (input != null) || (action is "userscript" or "userscript-ai" or "userscript-edit") != (script != null) ||
+            (action == "userscript-edit") != (script?.Source != null) ||
             (action == "userscript-ai") != (script?.Format != null))
             throw new AiException("Unbekannte KI-Aktion.");
-        if ((input != null || script?.Format != null) && !consent) throw new AiException("Die Freigabe für diese KI-Anfrage fehlt.", 403);
+        if ((input != null || script?.Format != null || script?.Source != null) && !consent)
+            throw new AiException("Die Freigabe für diese KI-Anfrage fehlt.", 403);
         var maxLength = action == "userscript-ai" ? 12000 : 6000;
         if ((input == null && string.IsNullOrWhiteSpace(instruction)) || instruction.Length > maxLength)
             throw new AiException($"Einen Auftrag mit höchstens {maxLength} Zeichen eingeben.");
@@ -124,7 +127,7 @@ public static partial class AiService
                 var tokens = reply.Tokens ?? estimate + (reply.Text.Length + 3) / 4;
                 await AiJournal.RecordAsync(services, actor, run, reply.Tokens == null
                     ? $"Antwort eingegangen, ca. {tokens} Tokens." : $"Antwort eingegangen, {tokens} Tokens.", tokens);
-                var result = Parse(reply.Text, action, run, input?.Plan, script?.Format);
+                var result = Parse(reply.Text, action, run, input?.Plan, script?.Format, script?.Source?.Code);
                 if (result != null)
                 {
                     if (reply.ImagesOmitted)
@@ -164,7 +167,8 @@ public static partial class AiService
     [GeneratedRegex(@"<[/!a-z][^>]*>|(?:javascript|vbscript|data|https?|file):|www\.|[\u0000-\u0008\u000B\u000C\u000E-\u001F]|(?:document|window|location|console|globalThis)\.|(?:eval|alert|fetch|setTimeout|setInterval)\s*\(|function\s*\w*\s*\(|=>", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     internal static partial Regex UnsafeText();
 
-    internal static AiResult? Parse(string answer, string action, long run, ToolPlan? plan = null, string? format = null)
+    internal static AiResult? Parse(string answer, string action, long run, ToolPlan? plan = null, string? format = null,
+        string? original = null)
     {
         var text = answer.Trim();
         if (text.StartsWith("~~~", StringComparison.Ordinal) || text.StartsWith(new string((char)96, 3), StringComparison.Ordinal))
@@ -189,6 +193,8 @@ public static partial class AiService
         if (action == "text" && obj.Count == 1) return new AiResult(value.Trim(), null, null, run);
         if (action == "userscript")
             return new AiResult(value.Trim(), null, null, run) { Script = UserScriptPrompt.ReadDraft(obj) };
+        if (action == "userscript-edit" && obj.Count == 2 && original != null)
+            return new AiResult(value.Trim(), null, null, run) { Patch = ScriptPatch.Parse(original, obj["changes"]) };
         if (action is "create" or "once" && obj.Count == 2 && obj["tool"] is JsonObject tool)
         {
             try

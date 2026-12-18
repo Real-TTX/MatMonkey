@@ -1,7 +1,8 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { aiInput, approvalFor, review, usesScriptAi } from '../../extension/policy.js';
+import { aiInput, approvalFor, review, trustedEditUrl, usesScriptAi, usesScriptStorage } from '../../extension/policy.js';
+import { prepareWrite } from '../../extension/script-storage.js';
 import { planInput } from '../../extension/tool-input.js';
 
 const origin = 'https://site.example';
@@ -40,7 +41,7 @@ globalThis.chrome = {
         async execute({ target, world, worldId, js }) {
             assert.deepEqual(target, { tabId: tab.id, documentIds: [sender.documentId] });
             assert.equal(world, 'USER_SCRIPT');
-            assert.equal(worldId, 'matmonkey-' + script.hash);
+            assert.equal(worldId, 'matmonkey-' + scripts[0].hash);
             assert.ok(!js[0].code.includes(device.token));
             return [{ result: await runInNewContext(js[0].code, page) }];
         }
@@ -76,6 +77,62 @@ test('userscript generation only includes context selected for sharing', () => {
     const plan = planInput({ ...options, shareFields: true });
     assert.deepEqual(plan, { action: 'userscript', origin, instruction: 'Button', context: 'form', consent: true });
     assert.equal(aiInput({ origin }, null, { ...options, action: options.mode }).action, 'userscript');
+});
+
+test('editing requires separate code consent, binds the revision and excludes local data', () => {
+    const options = { mode: 'userscript-edit', origin, script, instruction: 'Neues Feld',
+        context: 'secret', structure: 'form', shareCode: true, photos: ['private'] };
+    for (const change of [{ shareCode: false }, { shareCode: 'true' }, { script: undefined },
+        { origin: 'https://other.example' }, { script: { ...script, revision: undefined } }])
+        assert.throws(() => planInput({ ...options, ...change }));
+    assert.deepEqual(planInput(options), {
+        action: 'userscript-edit', scriptId: script.id, revision: script.revision,
+        instruction: 'Neues Feld', origin, consent: true, context: undefined
+    });
+    assert.equal(planInput({ ...options, shareFields: true }).context, 'form');
+    const link = device.server + '/Scripts/Review?id=10';
+    assert.equal(trustedEditUrl(link, device.server, true), link);
+    assert.equal(trustedEditUrl(link, device.server), null);
+    assert.equal(trustedEditUrl(link, origin, true), null);
+    assert.equal(trustedEditUrl(device.server + '/Scripts/Edit?id=5', device.server, true), null);
+});
+
+test('storage has its own version-bound permission and cannot be reached with an AI ticket', async () => {
+    const draft = await review({ ...script, code: '// @grant MatMonkey.storage\r\nglobalThis.api = MatMonkey;' });
+    for (const code of ['// @grant MatMonkey.storage.extra', 'x // @grant MatMonkey.storage', '// @grant MatMonkey.Storage'])
+        assert.equal(usesScriptStorage({ ...draft, code }), false);
+    assert.ok(usesScriptStorage(draft));
+    const permission = { ...approval, hash: draft.hash };
+    assert.equal(approvalFor(draft, [permission]), undefined);
+    assert.ok(approvalFor(draft, [{ ...permission, scriptStorage: true }]));
+    await run();
+    await page.ask({ prompt: 'Test' });
+    await assert.rejects(() => scriptRequest(sender, { ...messages[0], type: 'storage-get' }));
+    scripts = [draft];
+    await assert.rejects(() => execute(tab.id, sender.documentId, draft, device, false, false));
+    await execute(tab.id, sender.documentId, draft, device, true, false);
+    assert.equal(page.api.ai, undefined);
+    const requests = [];
+    page.chrome.runtime.sendMessage = async message => {
+        requests.push(message);
+        const index = requests.length;
+        return { value: { version: 'v' + index, value: index === 1 ? 'Draft' : undefined } };
+    };
+    assert.equal(await page.api.storage.get(), 'Draft');
+    await Promise.all([page.api.storage.set('first'), page.api.storage.set('next')]);
+    assert.deepEqual(requests.map(r => [r.type, r.version]), [
+        ['storage-get', null], ['storage-set', 'v1'], ['storage-set', 'v2']
+    ]);
+    await assert.rejects(() => scriptRequest(sender, { ...messages[0], ticket: requests[0].ticket }));
+    assert.equal(sent.length, 1);
+});
+
+test('local storage limit measures encoded JSON bytes', () => {
+    const value = 'ä'.repeat(4 * 1024 * 1024 - 1);
+    assert.equal(prepareWrite({ value }).json.length, value.length + 2);
+    assert.throws(() => prepareWrite({ value: value + 'x' }), /8 MiB/);
+    assert.throws(() => prepareWrite({}), /8 MiB/);
+    assert.equal(prepareWrite({ value: null }).json, 'null');
 });
 
 test('AI requires a standalone grant and separate consent bound to the exact version', async () => {

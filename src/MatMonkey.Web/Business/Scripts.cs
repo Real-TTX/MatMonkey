@@ -132,8 +132,11 @@ public static class Scripts
     public static Task<long> SaveAsync(NpgsqlDataSource db, ClaimsPrincipal user, Script item, CancellationToken ct) =>
         WriteAsync(db, user, item, null, ct);
 
+    internal static Task<long> AcceptAsync(NpgsqlDataSource db, ClaimsPrincipal user, Script script, long proposal,
+        CancellationToken ct) => WriteAsync(db, user, script, null, ct, proposal);
+
     private static async Task<long> WriteAsync(NpgsqlDataSource db, ClaimsPrincipal user, Script item,
-        long? runId, CancellationToken ct)
+        long? runId, CancellationToken ct, long? proposal = null)
     {
         var owner = Library.Owner(user);
         Validate(item);
@@ -142,9 +145,22 @@ public static class Scripts
                                    "Code","CreateUserId","UpdateUserId","RunId")
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$1,$1,$10) RETURNING "Id"
             """ : """
-            UPDATE "Scripts" SET "Name"=$2, "Origin"=$3, "Path"=$4, "Kind"=$5, "Trigger"=$6, "Enabled"=$7,
-                "AllowContext"=$8, "Code"=$9, "UpdateUserId"=$1, "UpdateDate"=now(), "Revision"="Revision"+1
-            WHERE "OwnerId"=$1 AND "Id"=$10 AND "Revision"=$11 RETURNING "Id"
+            WITH original AS MATERIALIZED (
+                SELECT "Id","Revision" FROM "Scripts"
+                WHERE "OwnerId"=$1 AND "Id"=$10 AND "Revision"=$11 FOR UPDATE
+            ), saved AS (
+                UPDATE "Scripts" SET "Name"=$2, "Origin"=$3, "Path"=$4, "Kind"=$5, "Trigger"=$6, "Enabled"=$7,
+                    "AllowContext"=$8, "Code"=$9, "UpdateUserId"=$1, "UpdateDate"=now(), "Revision"="Scripts"."Revision"+1
+                FROM original WHERE "Scripts"."Id"=original."Id" AND "Scripts"."Revision"=original."Revision"
+                    AND ($12::bigint IS NULL OR EXISTS (
+                        SELECT FROM "ScriptChanges" WHERE "ScriptId"=original."Id" AND "Revision"=original."Revision"
+                            AND "Id"=$12 FOR UPDATE
+                    ))
+                RETURNING "Scripts"."Id"
+            ), expired AS (
+                DELETE FROM "ScriptChanges" WHERE "ScriptId" IN (SELECT "Id" FROM saved) AND "Revision" <= $11
+            )
+            SELECT "Id" FROM saved
             """);
         cmd.Parameters.AddWithValue(owner);
         cmd.Parameters.AddWithValue(item.Name);
@@ -161,6 +177,7 @@ public static class Scripts
         {
             cmd.Parameters.AddWithValue(item.Id);
             cmd.Parameters.AddWithValue(item.Revision);
+            cmd.Parameters.AddWithValue(NpgsqlTypes.NpgsqlDbType.Bigint, (object?)proposal ?? DBNull.Value);
         }
         return await cmd.ExecuteScalarAsync(ct) as long? ?? throw Conflict();
     }

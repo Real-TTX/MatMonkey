@@ -37,6 +37,13 @@
                     <span class="mat-error"></span>
                 </div>
                 <div class="mat-field mat-field--full" id="source-editor">
+                    @if (Model.Input is { Kind: "js", Id: > 0 })
+                    {
+                        <div class="mat-row" data-show-if="#Input_Kind" data-show-value="js">
+                            <a class="mat-btn mat-btn--secondary" asp-page="EditScript" asp-route-source="@Model.Input.Id">@Ui.Icon("sparkles")<span>Mit KI bearbeiten</span></a>
+                            <span class="mat-hint">Die KI verwendet den zuletzt gespeicherten Quelltext. Speichere eigene Änderungen zuerst.</span>
+                        </div>
+                    }
                     <label class="mat-label" asp-for="Input.Code">
                         <span data-show-if="#Input_Kind" data-show-value="js">Quelltext</span>
                         <span data-show-if="#Input_Kind" data-show-value="ai">Anweisung</span>
@@ -50,6 +57,11 @@
                         In einem asynchronen Klick-Handler erhältst du beispielsweise mit
                         <code>await MatMonkey.ai({ prompt: "Beschreibe den Artikel", images: [...auswahl.files].slice(0, 3), format: "text" })</code>
                         einen Text. Bilder sind optional. Mit <code>format: "json"</code> erhältst du ein Objekt.
+                    </span>
+                    <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="js">
+                        Mit <code>// @@grant MatMonkey.storage</code> kannst du bis zu 8 MiB je Skript dauerhaft lokal im Browser speichern.
+                        <code>await MatMonkey.storage.get()</code> liest den JSON-Wert oder liefert <code>null</code>.
+                        <code>await MatMonkey.storage.set(jsonValue)</code> ersetzt ihn. Mit <code>await MatMonkey.storage.set(null)</code> löschst du ihn.
                     </span>
                     <span class="mat-hint" data-show-if="#Input_Kind" data-show-value="ai">
                         Eine KI-Aktion liefert eine Textantwort. Maximal 2.000 Zeichen.

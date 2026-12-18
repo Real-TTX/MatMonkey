@@ -1,4 +1,4 @@
-import { hostPattern, serverOrigin, usesScriptAi } from './policy.js';
+import { hostPattern, serverOrigin, usesScriptAi, usesScriptStorage } from './policy.js';
 import { pairingFromTab, readPairingDraft, savePairingDraft, showPaired } from './pairing.js';
 
 const byId = id => document.getElementById(id);
@@ -67,7 +67,8 @@ function renderApprovals() {
         const entry = document.createElement('div');
         const text = document.createElement('span');
         text.textContent = approval.name + ' · ' + approval.origin + (approval.launcher ? approval.path : '') +
-            (approval.consent ? ' · mit Seitentext' : '') + (approval.scriptAi ? ' · KI und Bilder' : '');
+            (approval.consent ? ' · mit Seitentext' : '') + (approval.scriptAi ? ' · KI und Bilder' : '') +
+            (approval.scriptStorage ? ' · lokaler Speicher' : '');
         entry.append(text, button(approval.launcher ? 'Button entfernen' : 'Beenden', () => stop(approval)));
         byId('approved').append(entry);
     }
@@ -107,7 +108,13 @@ function renderCatalog() {
         const label = ai ? 'KI' : usesScriptAi(script) ? 'JavaScript · KI und Bilder' : 'JavaScript';
         row.querySelector('.mat-item__text').textContent = tool ? 'Erweiterung · Dialog öffnen' : label + ' · ' + mode;
         row.querySelector('button').onclick = () => tool ? dialog('saved', script.hash) : openReview(script);
-        if (tool) {
+        if (script.kind === 'js') {
+            const edit = button('Mit KI bearbeiten', () => dialog('userscript-edit', script.hash));
+            edit.setAttribute('aria-label', script.name + ' mit KI bearbeiten');
+            const entry = row.querySelector('li');
+            entry.classList.add('tool-entry');
+            entry.append(edit);
+        } else if (tool) {
             const toggle = button(script.approval ? 'Button entfernen' : 'Button auf Website anzeigen',
                 () => script.approval ? stop(script.approval) : pin(script));
             toggle.title = script.origin + script.path;
@@ -132,13 +139,19 @@ function openReview(script) {
     byId('source-label').textContent = ai ? 'KI-Anweisung' : 'JavaScript';
     byId('source').textContent = script.code;
     byId('edit').href = state.server + '/Scripts/Edit?id=' + script.id;
+    show('edit-ai', script.kind === 'js');
     show('convert', ai);
     if (ai) byId('convert').href = state.server + '/Scripts/CreateScript?source=' + script.id;
     const grant = byId('allow-script-ai');
-    show('script-ai-grant', usesScriptAi(script));
-    grant.disabled = grant.checked = script.approval?.scriptAi === true;
+    const needsAi = usesScriptAi(script), needsStorage = usesScriptStorage(script);
+    show('script-ai-grant', needsAi || needsStorage);
+    show('ai-hint', needsAi);
+    show('storage-hint', needsStorage);
+    const access = needsAi && needsStorage ? 'KI-Zugriff und lokalen Speicher' : needsAi ? 'KI-Zugriff' : 'Lokalen Speicher';
+    byId('access-label').textContent = access + ' für diese Skriptversion erlauben';
+    grant.disabled = grant.checked = !!script.approval && (needsAi || needsStorage);
     grant.onchange = () => {
-        const missing = usesScriptAi(script) && !grant.checked;
+        const missing = (needsAi || needsStorage) && !grant.checked;
         byId('approve').disabled = byId('execute').disabled = missing;
     };
     grant.onchange();
@@ -299,6 +312,7 @@ function dialog(mode, hash) {
     busy(() => send('dialog', { mode, hash }), 'Dialog wird geöffnet …');
 }
 byId('new-tool').onclick = byId('create').onclick = () => dialog('userscript');
+byId('edit-ai').onclick = () => dialog('userscript-edit', selected.hash);
 byId('once').onclick = () => dialog('once');
 byId('pair').onsubmit = event => {
     event.preventDefault();
@@ -330,7 +344,7 @@ byId('back').onclick = closeReview;
 byId('search').oninput = byId('filter').onchange = byId('sort').onchange = renderCatalog;
 byId('approve').onclick = () => busy(async () => {
     const js = selected.kind === 'js';
-    await send('approve', { hash: selected.hash, consent: byId('share-auto').checked, scriptAi: byId('allow-script-ai').checked });
+    await send('approve', { hash: selected.hash, consent: byId('share-auto').checked, granted: byId('allow-script-ai').checked });
     await refresh();
     return js ? 'Skript gestartet. Automatik aktiv.' : 'Automatik aktiv. Sie startet beim nächsten Laden.';
 });
@@ -338,7 +352,7 @@ byId('stop').onclick = () => stop(selected.approval);
 byId('execute').onclick = () => {
     if (selected.kind === 'ai') return runAi(selected, false);
     busy(async () => {
-        await send('execute', { hash: selected.hash, scriptAi: byId('allow-script-ai').checked });
+        await send('execute', { hash: selected.hash, granted: byId('allow-script-ai').checked });
         return 'Skript ausgeführt.';
     });
 };

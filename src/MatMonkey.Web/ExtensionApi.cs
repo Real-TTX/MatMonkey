@@ -98,7 +98,18 @@ internal static class ExtensionApi
             return Error(400, "Wähle eine gespeicherte Erweiterung für die KI-Vorschläge.");
         if (action is not ("assist" or "userscript-ai") && (input.Values?.Count > 0 || input.Images?.Length > 0))
             return Error(400, "Diese Aktion unterstützt keine Feldwerte oder Bilder.");
-        if (action == "userscript-ai")
+        if (action == "userscript-edit")
+        {
+            if (!consent || input.ScriptId is not long editId)
+                return Error(403, "Gib den gespeicherten Quelltext für die Bearbeitung frei.");
+            var source = await Scripts.GetAsync(db, http.User, editId, ct);
+            if (source is not { Enabled: true, Kind: "js" } || source.Origin != origin)
+                return Error(403, "Dieses Skript ist für die Website nicht freigegeben.");
+            if (source.Revision != input.Revision)
+                return Error(409, "Das Skript hat sich geändert. Bitte synchronisiere deine Skripte.");
+            userScript = UserScriptInput.Edit(source);
+        }
+        else if (action == "userscript-ai")
         {
             if (!consent || input.ScriptId is not long scriptId)
                 return Error(403, "Die Freigabe für diese KI-Anfrage fehlt.");
@@ -136,9 +147,9 @@ internal static class ExtensionApi
                 action = "text";
             }
         }
-        var maxLength = action switch { "userscript-ai" => 12000, "userscript" or "create" or "once" => 6000, _ => 2000 };
+        var maxLength = action switch { "userscript-ai" => 12000, "userscript" or "userscript-edit" or "create" or "once" => 6000, _ => 2000 };
         if (instruction.Length > maxLength || (action != "assist" && string.IsNullOrWhiteSpace(instruction)) ||
-            input.Context?.Length > 12000 || action is not ("script" or "text" or "create" or "once" or "assist" or "userscript" or "userscript-ai"))
+            input.Context?.Length > 12000 || action is not ("script" or "text" or "create" or "once" or "assist" or "userscript" or "userscript-ai" or "userscript-edit"))
             return Error(400, "Prüfe die Aktion, die Anweisung und die Länge der Auswahl.");
         var context = consent && tool == null && action != "userscript-ai" ? input.Context : null;
         if (preview)
@@ -149,6 +160,11 @@ internal static class ExtensionApi
 
         async Task<object> ExecuteAsync()
         {
+            if (action == "userscript-edit")
+            {
+                var edit = await ScriptEdits.RequestAsync(http.RequestServices, http.User, userScript!, instruction, context, consent, ct);
+                return new { edit.Text, editUrl = $"{http.Request.Scheme}://{http.Request.Host}/Scripts/Review?id={edit.RunId}" };
+            }
             var result = await AiService.RunAsync(http.RequestServices, http.User, action, instruction, context, consent, ct, tool, userScript);
             if (action is "text" or "userscript-ai") return new { result.Text };
             if (action == "once") return new { result.Text, result.Tool };

@@ -31,7 +31,9 @@ Für eigene Skripte führt **Neues Skript** im Popup direkt zum Editor mit der a
 
 Im Web kannst du unter **Meine Skripte → Mit KI erstellen** die Website selbst angeben. Für eine **Einmalige Aktion** im Popup kannst du etwa „Hebe die Überschrift hervor und fülle das Feld Ort mit Köln“ anfordern. Prüfe den Vorschlag und wähle **Anwenden**.
 
-Im **Skript-Store** findest du den [Template Manager für Kleinanzeigen](docs/extension.md#template-manager-für-kleinanzeigen). Das [Userscript](scripts/kleinanzeigen-template-manager.user.js) öffnet seinen Dialog direkt auf der Website. Es kann aus Stichpunkten und bis zu drei Fotos Titel, Beschreibung und einen geschätzten Preis vorschlagen. Du wählst einen Schlusstext, prüfst die Angaben und überträgst sie. Die Veröffentlichung bleibt bei dir.
+Bestehende Skripte änderst du direkt auf der Zielseite unter **MatMonkey → Skripte → Mit KI bearbeiten**. Beschreibe den Änderungswunsch und gib den Quelltext frei. [Vergleiche den Vorschlag mit dem Original](docs/extension.md#bestehendes-skript-mit-ki-bearbeiten), bevor du ihn übernimmst.
+
+Im **Skript-Store** findest du den [Template Manager für Kleinanzeigen](docs/extension.md#template-manager-für-kleinanzeigen). Das [Userscript](scripts/kleinanzeigen-template-manager.user.js) nutzt die ganze Seite. Lade bis zu zwölf Fotos, lass die KI mehrere Entwürfe mit Titel, Beschreibung und Preis erstellen und korrigiere bei Bedarf die Fotozuordnung. Die Entwürfe bleiben im gekoppelten Browser verfügbar. Du prüfst die Angaben, überträgst sie und veröffentlichst jede Anzeige selbst.
 
 ## Docker-Stacks
 

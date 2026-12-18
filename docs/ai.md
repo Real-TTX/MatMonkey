@@ -23,6 +23,10 @@ Jedes Profil hat einen getrennten Zugang. MatMonkey erneuert das Zugriffstoken v
 
 Mit **Meine Skripte → Mit KI erstellen** im Web oder **KI → Userscript erstellen** im Popup erzeugst du einen inaktiven JavaScript-Entwurf. Beschreibe die gewünschte Funktion, ihre Position auf der Seite und die Auslöser. Deine KI erhält Website (ohne Pfad), Auslöser, Auftrag und optional die freigegebenen Felder und Texte. Prüfe den Code und aktiviere das Skript. Über [MatMonkey.ai](extension.md#ki-im-userscript) kann das freigegebene Skript später selbst Text und Bilder an das aktive KI-Profil senden. Für einen einzelnen Auftrag wähle **Einmalige Aktion**.
 
+### Änderungen an vorhandenem JavaScript
+
+Mit **Mit KI bearbeiten** auf der Zielseite oder im Webeditor gibst du den vollständigen gespeicherten Quelltext für einen Änderungsauftrag frei. Die KI schlägt einzelne Ersetzungen vor. MatMonkey prüft, ob jede Originalstelle eindeutig ist und ob sich die Änderungen überschneiden. Der [Vergleich](extension.md#bestehendes-skript-mit-ki-bearbeiten) bleibt bis zu deiner Entscheidung ein separater Vorschlag. Die Übernahme prüft die ursprüngliche Skriptversion erneut.
+
 ### Gespeicherte Dialoge
 
 Unter **Meine Skripte → Dialog erstellen** legst du einen Dialog mit festen Schritten in der Erweiterung an. Die [Anleitung für Website-Buttons](extension.md#button-auf-der-website) zeigt die Bedienung.
@@ -68,7 +72,7 @@ Die folgenden optionalen Schlüssel stehen in der ASP.NET-Core-Konfiguration. De
 | `Ai:MonthlyTokens` | 1.000.000 je Konto |
 | `Ai:OperatorInstruction` | Gemeinsame Betreibervorgabe |
 | `Ai:Actions:text`, `Ai:Actions:script`, `Ai:Actions:create`, `Ai:Actions:once`, `Ai:Actions:assist` | Vorgabe für Text, Skriptentwurf, Erweiterungsentwurf, einmalige Aktion oder KI-Vorschläge |
-| `Ai:Actions:userscript`, `Ai:Actions:userscript-ai` | Vorgaben für die JavaScript-Erstellung bzw. KI-Aufrufe aus freigegebenen Skripten |
+| `Ai:Actions:userscript`, `Ai:Actions:userscript-edit`, `Ai:Actions:userscript-ai` | Vorgaben für neue Skripte, Änderungen und KI-Aufrufe aus freigegebenen Skripten |
 | `Ai:ApiKey`, `Ai:BaseUrl`, `Ai:Model` | Einmalige Übernahme einer alten Einzelkonfiguration bei der ersten Profilabfrage. Den alten Schlüssel danach aus der Konfiguration entfernen. |
 
 **Den Tresor und den Schlüsselring von Backups ausschließen.** Im Docker-Stack liegen sie unter `/data/vault` und `/data/keys`. Beide Verzeichnisse beim Aktualisieren unverändert beibehalten, den Zugriff auf den Serverprozess beschränken und bei einer Datenbankwiederherstellung nicht zurücksetzen. Nur die Datenbank sichern. Die Zugangsdaten werden per ASP.NET Core Data Protection verschlüsselt und atomar im Tresor ersetzt. PostgreSQL enthält den zufälligen Verweis und die Profilmetadaten. Bei Verlust des Schlüsselrings oder des Tresors die Profile neu verbinden. Alte verschlüsselte Ergebnisse lassen sich ohne den ursprünglichen Schlüsselring nicht lesen.

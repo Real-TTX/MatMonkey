@@ -1,12 +1,19 @@
 import { validateActions } from './tool-schema.js';
 
-export function planInput({ origin, mode, instruction, shareFields, structure, shareText, context }) {
-    if (!['create', 'once', 'userscript'].includes(mode) || !instruction.trim() || instruction.length > 6000) {
+export function planInput({ origin, mode, instruction, shareFields, structure, shareText, context, shareCode, script }) {
+    if (!['create', 'once', 'userscript', 'userscript-edit'].includes(mode) || !instruction.trim() || instruction.length > 6000) {
         throw new Error('Gib einen Auftrag mit bis zu 6.000 Zeichen ein.');
     }
     const shared = [shareFields === true && structure, shareText === true && context].filter(Boolean).join('\n\n');
     if (shared.length > 12000) throw new Error('Kürze die freigegebenen Angaben auf insgesamt 12.000 Zeichen.');
-    return { action: mode, origin, instruction: instruction.trim(), consent: !!shared, context: shared || undefined };
+    const request = { action: mode, origin, instruction: instruction.trim(), consent: !!shared, context: shared || undefined };
+    if (mode === 'userscript-edit') {
+        if (script?.kind !== 'js' || script.origin !== origin || !Number.isSafeInteger(script.revision) || script.revision < 1)
+            throw new Error('Das Skript gehört nicht zu dieser Seite oder wurde geändert.');
+        if (shareCode !== true) throw new Error('Gib zuerst den Quelltext für die Bearbeitung frei.');
+        return { ...request, scriptId: script.id, revision: script.revision, consent: true };
+    }
+    return request;
 }
 
 export function assistInput(script, tool, { consent, instruction, values, images }) {

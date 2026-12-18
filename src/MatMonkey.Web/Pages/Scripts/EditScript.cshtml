@@ -1,0 +1,51 @@
+@page
+@model MatMonkey.Web.Pages.Scripts.EditScriptModel
+@{
+    ViewData["Title"] = "Mit KI bearbeiten";
+    ViewData["Icon"] = "sparkles";
+    ViewData["PageSub"] = "Die KI schlägt Änderungen vor. Dein Skript bleibt bis zur Übernahme unverändert.";
+}
+<form class="mat-form" method="post" id="create-tool" novalidate>
+    <input type="hidden" asp-for="SourceId" />
+    <input type="hidden" asp-for="Revision" />
+    <div asp-validation-summary="All" class="mat-alert mat-alert--danger" role="alert"></div>
+    <section class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <div>
+                <h2 class="mat-card__title">@Model.Original.Name</h2>
+                <p class="mat-hint">@(Model.Original.Origin + Model.Original.Path) · Version @Model.Original.Revision · @(Model.Original.Enabled ? "Aktiv" : "Inaktiv")</p>
+            </div>
+            <details>
+                <summary>Gespeicherten Quelltext prüfen</summary>
+                <textarea class="mat-textarea mat-mono script-code" readonly rows="12" aria-label="Gespeicherter Quelltext">@Model.Original.Code</textarea>
+            </details>
+            <div class="mat-field">
+                <label class="mat-label" asp-for="Instruction">Was soll sich ändern?</label>
+                <textarea class="mat-textarea" asp-for="Instruction" rows="5" required maxlength="6000"
+                    placeholder="Ergänze in meinem Dialog eine Auswahl für gespeicherte Vorlagen. Merke dir die zuletzt gewählte Vorlage auf diesem Gerät."></textarea>
+                <span class="mat-error"></span>
+            </div>
+            <label class="mat-check">
+                <input asp-for="Consent" required />
+                <span class="mat-check__text">Ich gebe den vollständigen gespeicherten Quelltext, die Website ohne Pfad, den Auslöser und meinen Auftrag für den KI-Anbieter frei.</span>
+            </label>
+            <span class="mat-hint">Prüfe den Quelltext auf persönliche Daten und Zugangsdaten. Die Vorschau bleibt auf diesem Server. „Änderungen vorschlagen“ sendet die freigegebenen Daten und kann Kosten verursachen.</span>
+        </div>
+    </section>
+    @if (Model.Preview != null)
+    {
+        <div class="mat-field" id="tool-preview">
+            <label class="mat-label" for="prompt">Vollständige Anweisung</label>
+            <textarea class="mat-textarea mat-mono" id="prompt" readonly rows="10">@Model.Preview</textarea>
+        </div>
+    }
+    <div class="mat-btn-row">
+        <button class="mat-btn mat-btn--primary" asp-page-handler="Create" type="submit" id="generate">@Ui.Icon("sparkles")<span>Änderungen vorschlagen</span></button>
+        <button class="mat-btn mat-btn--secondary" asp-page-handler="Preview" type="submit">@Ui.Icon("eye")<span>Vollständige Anweisung anzeigen</span></button>
+        <a class="mat-btn mat-btn--secondary" asp-page="Edit" asp-route-id="@Model.Original.Id">Zurück</a>
+    </div>
+    <div class="mat-loading" id="generating" role="status" hidden><span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>Die KI erstellt einen Änderungsvorschlag …</div>
+</form>
+@section Scripts {
+    <script src="/create-tool.js" asp-append-version="true"></script>
+}

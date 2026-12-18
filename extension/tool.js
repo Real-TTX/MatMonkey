@@ -57,16 +57,17 @@ async function refreshScript() {
     // before applying a plan. The dialog does not maintain automatic approvals.
     const scripts = await request(device, 'scripts');
     await checkPage();
-    if (scope.mode !== 'saved') return;
+    if (!['saved', 'userscript-edit'].includes(scope.mode)) return;
+    const kind = scope.mode === 'saved' ? 'tool' : 'js';
     for (const candidate of scripts) {
-        if (candidate.kind !== 'tool' || (script && candidate.id !== script.id)) continue;
+        if (candidate.kind !== kind || (script && candidate.id !== script.id)) continue;
         const current = await review(candidate);
         if (current.hash === scope.hash && matches(current, scope.page)) {
             script = current;
             return;
         }
     }
-    throw new Error('Die Erweiterung wurde geändert oder deaktiviert. Öffne MatMonkey erneut.');
+    throw new Error('Das Skript wurde geändert oder deaktiviert. Öffne MatMonkey erneut.');
 }
 
 async function currentFields() {
@@ -87,17 +88,30 @@ async function open() {
     const once = scope.mode === 'once';
     const saved = scope.mode === 'saved';
     const userscript = scope.mode === 'userscript';
-    if (saved) {
+    const editing = scope.mode === 'userscript-edit';
+    if (saved || editing) {
         await refreshScript();
         el('editor').href = device.server + '/Scripts/Edit?id=' + script.id;
-        await showPlan(parseTool(script.code));
+        if (saved) await showPlan(parseTool(script.code));
     }
-    el('title').textContent = saved ? script.name : once ? 'Einmalige Aktion' : userscript ? 'Userscript erstellen' : 'Erweiterung erstellen';
+    el('title').textContent = editing ? 'Mit KI bearbeiten · ' + script.name :
+        saved ? script.name : once ? 'Einmalige Aktion' : userscript ? 'Userscript erstellen' : 'Erweiterung erstellen';
     document.title = el('title').textContent + ' · MatMonkey';
     el('origin').textContent = scope.page.origin;
     show('editor', saved);
     show('planner', !saved);
-    if (userscript) {
+    if (editing) {
+        el('question').firstChild.textContent = 'Was möchtest du an diesem Skript ändern?';
+        el('goal').placeholder = 'Zeige den Button direkt neben „Inserieren“ und öffne den Dialog über die gesamte Seite.';
+        el('scope').textContent = 'Beschreibe die gewünschte Änderung. Das Skript bleibt unverändert, bis du den Vorschlag im Vergleich überprüfst und übernimmst.';
+        el('code-title').textContent = 'Quelltext prüfen · Version ' + script.revision;
+        el('current-code').textContent = script.code;
+        show('code-permission', true);
+        el('plan-label').textContent = 'Änderungen vorschlagen';
+        el('draft-link-text').textContent = 'Änderungen prüfen und übernehmen';
+        el('draft-hint').textContent = 'Vergleiche die Änderungen mit deinem Original. Nach der Übernahme lade die Website neu und gib die neue Fassung in MatMonkey frei.';
+        el('restart').textContent = 'Neuer Vorschlag';
+    } else if (userscript) {
         el('question').firstChild.textContent = 'Was soll dein Skript auf dieser Website tun?';
         el('scope').textContent = 'Beschreibe, wo Buttons und Dialoge erscheinen sollen und wann das Skript die KI nutzen darf. Die KI erhält die Website ohne Pfad und erstellt einen inaktiven JavaScript-Entwurf.';
         el('draft-hint').textContent = 'Prüfe den Code, aktiviere und speichere ihn. Öffne danach MatMonkey auf der Website. Wähle dein Skript, erlaube bei Bedarf den KI-Zugriff und klicke auf „Jetzt und beim Laden starten“.';
@@ -147,10 +161,11 @@ async function ask(input, preview) {
 }
 
 function draft(response, plan) {
-    const link = trustedEditUrl(response.editUrl, device.server);
+    const editing = scope.mode === 'userscript-edit';
+    const link = trustedEditUrl(response.editUrl, device.server, editing);
     if (!link) throw new Error('Prüfe den gespeicherten Entwurf auf deinem MatMonkey-Server.');
     el('draft-link').href = link;
-    el('draft-title').textContent = plan ? plan.name : 'Userscript für ' + scope.page.origin;
+    el('draft-title').textContent = editing ? 'Änderungen an „' + script.name + '“' : plan ? plan.name : 'Userscript für ' + scope.page.origin;
     el('draft-text').textContent = response.text;
     const lines = !plan ? [] : [
         plan.fields.length > 0 && 'Felder für ' + plan.fields.map(item => item.label).join(', '),
@@ -169,14 +184,18 @@ function plan(preview) {
             el('goal-error').textContent = 'Beschreibe dein Ziel.';
             throw new Error('Gib zuerst einen Auftrag ein.');
         }
+        const editing = scope.mode === 'userscript-edit';
+        if (editing) await refreshScript();
         const response = await ask(planInput({
             mode: scope.mode, origin: scope.page.origin, instruction,
+            script, shareCode: el('share-code').checked,
             shareFields: el('share-fields').checked, structure: el('structure').value,
             shareText: el('share-text').checked, context: el('context').value
         }), preview);
         if (preview) return { section: 'preview' };
-        if (scope.mode === 'create' || scope.mode === 'userscript') {
+        if (editing || scope.mode === 'create' || scope.mode === 'userscript') {
             draft(response, scope.mode === 'create' ? parseTool(response.tool) : null);
+            if (editing) return { message: 'Der Vorschlag ist bereit. Das Original läuft unverändert weiter.', section: 'draft' };
             return { message: 'Der Entwurf ist gespeichert und noch inaktiv.', section: 'draft' };
         }
         await checkPage();

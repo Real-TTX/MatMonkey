@@ -1,4 +1,4 @@
-import { aiInput, approvalFor, hostPattern, matches, targetPage, trustedEditUrl, usesScriptAi } from './policy.js';
+import { aiInput, approvalFor, hostPattern, matches, targetPage, trustedEditUrl, usesScriptAi, usesScriptStorage } from './policy.js';
 import { assertConnected, checkPermissions, disconnect, pair, releaseUnused, request, scheduleSync, settings, synchronize, updateApprovals } from './connection.js';
 import { canRunScripts, inspect } from './page.js';
 import { execute, forgetTab, scriptRequest } from './userscript.js';
@@ -77,7 +77,7 @@ async function handle(message) {
         throw new Error('Die Seite hat sich geändert. Bitte erneut öffnen.');
     }
     if (type === 'context') return (await inspect(tabId, page, true)).context;
-    if (type === 'dialog' && ['once', 'create', 'saved', 'userscript'].includes(message.mode)) {
+    if (type === 'dialog' && ['once', 'create', 'saved', 'userscript', 'userscript-edit'].includes(message.mode)) {
         const { documentId } = await inspect(tabId, page);
         return openDialog(device, tabId, page, documentId, message.mode, message.hash);
     }
@@ -94,14 +94,15 @@ async function handle(message) {
         const { id, hash, name, origin } = script;
         const consent = script.kind === 'ai' && script.allowContext && message.consent === true;
         const scriptAi = usesScriptAi(script);
-        if (scriptAi && message.scriptAi !== true) throw new Error('Gib zuerst den KI-Zugriff für dieses Skript frei.');
+        const scriptStorage = usesScriptStorage(script);
+        if ((scriptAi || scriptStorage) && message.granted !== true) throw new Error('Bestätige die angeforderten Zugriffe.');
         const { documentId } = await inspect(tabId, page);
         if (script.kind === 'js' && !await canRunScripts())
             throw new Error('Bitte in den Erweiterungsdetails „Nutzerscripts zulassen“ aktivieren.');
-        await updateApprovals(device, previous => [...previous.filter(a => a.id !== id), { id, hash, name, origin, consent, scriptAi }]);
+        await updateApprovals(device, previous => [...previous.filter(a => a.id !== id), { id, hash, name, origin, consent, scriptAi, scriptStorage }]);
         if (script.kind === 'js') {
             try {
-                await execute(tabId, documentId, script, device, scriptAi, true);
+                await execute(tabId, documentId, script, device, message.granted, true);
             } catch (error) {
                 await updateApprovals(device, previous => previous.filter(item => item.hash !== hash));
                 throw error;
@@ -113,7 +114,7 @@ async function handle(message) {
         const { documentId } = await inspect(tabId, page);
         await assertConnected(device);
         const automatic = !!approvalFor(script, (await settings()).approvals);
-        await execute(tabId, documentId, script, device, message.scriptAi, automatic);
+        await execute(tabId, documentId, script, device, message.granted, automatic);
         return;
     }
     if (type === 'run' || type === 'preview') return runAi(device, page, script, message, type === 'preview');
@@ -184,7 +185,7 @@ async function onLoad(tab, buttonsOnly = false) {
                 if (frame.documentId !== documentId) return;
                 await assertConnected(device);
                 if (script.kind === 'js') {
-                    await execute(tab.id, documentId, script, device, approval.scriptAi, true);
+                    await execute(tab.id, documentId, script, device, approval.scriptAi || approval.scriptStorage, true);
                     items.push({ name, text: 'Ausgeführt' });
                 } else {
                     const { text } = await runAi(device, page, script, {

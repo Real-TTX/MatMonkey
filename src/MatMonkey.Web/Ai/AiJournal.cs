@@ -7,7 +7,7 @@ using Npgsql;
 namespace MatMonkey.Web.Ai;
 
 public sealed record AiActivity(long Id, string Action, string Profile, string Model, string Status, long Tokens,
-    string[] Steps, DateTime Created, string? Result, bool CanUndo);
+    string[] Steps, DateTime Created, string? Result, bool CanUndo, bool CanReview);
 
 internal static class AiJournal
 {
@@ -19,6 +19,7 @@ internal static class AiJournal
             VALUES (@action,@profile,@model,'Läuft',ARRAY[@step],@actor,@actor) RETURNING "Id"
             """).With("action", action).With("profile", profile.Name).With("model", profile.Model).With("actor", actor)
             .With("step", action == "userscript-ai" ? "KI-Aufruf eines freigegebenen Skripts." :
+                action == "userscript-edit" ? (context ? "Quelltext und Seiteninhalt freigegeben." : "Quelltext freigegeben.") :
                 context ? "Auftrag mit freigegebenem Seiteninhalt." : "Auftrag ohne Seiteninhalt.");
         return (long)(await cmd.ExecuteScalarAsync(ct))!;
     }
@@ -105,7 +106,9 @@ internal static class AiJournal
             _ => "\"Id\" DESC"
         };
         await using var cmd = Query($"""
-            SELECT "Id","Action","Profile","Model","Status","Tokens","Steps","CreateDate","Result","Id"=({LatestDraft})
+            SELECT "Id","Action","Profile","Model","Status","Tokens","Steps","CreateDate","Result","Id"=({LatestDraft}),
+                EXISTS (SELECT FROM "ScriptChanges" p JOIN "Scripts" s ON s."Id"=p."ScriptId"
+                        WHERE p."Id"="AiRuns"."Id" AND s."OwnerId"=@actor AND p."Revision"=s."Revision")
             {where} ORDER BY {order} LIMIT @size OFFSET @skip
             """).With("size", size).With("skip", (p - 1) * size);
         var items = new List<AiActivity>();
@@ -121,7 +124,7 @@ internal static class AiJournal
             }
             items.Add(new AiActivity(id, reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
                 reader.GetInt64(5), reader.GetFieldValue<string[]>(6), reader.GetDateTime(7), result,
-                !reader.IsDBNull(9) && reader.GetBoolean(9)));
+                !reader.IsDBNull(9) && reader.GetBoolean(9), reader.GetBoolean(10)));
         }
         return (items, pages, p);
     }

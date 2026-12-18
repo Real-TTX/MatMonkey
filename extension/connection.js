@@ -1,5 +1,6 @@
 import { approvalFor, hostPattern, review, serverOrigin } from './policy.js';
 import { clearPairingDraft } from './pairing.js';
+import { clearScriptStorage } from './script-storage.js';
 
 const local = chrome.storage.local;
 const trusted = local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
@@ -30,6 +31,7 @@ async function reset(device) {
     await chrome.storage.session.clear();
     await chrome.alarms.clear(alarm);
     await releaseUnused([device.server, ...current.approvals.map(a => a.origin)]);
+    await clearScriptStorage(device);
 }
 
 export async function request(device, endpoint, body) {

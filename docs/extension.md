@@ -39,6 +39,14 @@ Für eine Automatik wählst du im Editor den Auslöser beim Laden. Öffne das Sk
 4. Prüfe den JavaScript-Code, insbesondere Zugriffe auf Daten, Klicks und Netzwerkaufrufe. Beschränke Website und Pfad im Editor. Für einen Button auf der Seite gilt der Auslöser **Beim Laden der Seite**. Aktiviere und speichere das Skript.
 5. Öffne die Zielseite und wähle das Skript im Popup. Falls es KI-Zugriff anfordert, prüfe, welche Daten es wann überträgt. Erlaube den Zugriff und wähle **Jetzt und beim Laden starten** oder für einen einzelnen Start **Jetzt starten**.
 
+## Bestehendes Skript mit KI bearbeiten
+
+1. Öffne die Zielseite und wähle im Popup unter **Skripte** beim gewünschten JavaScript **Mit KI bearbeiten**. Die Funktion findest du auch im Webeditor des gespeicherten Skripts.
+2. Beschreibe eine konkrete Änderung, etwa „Ergänze unter dem Preis ein Feld für die Versandkosten und speichere es mit dem Entwurf“. Prüfe den gespeicherten Quelltext und gib ihn für die Bearbeitung frei. Formularstruktur und Seitentext kannst du separat auswählen und vor dem Senden bearbeiten.
+3. **Anweisung anzeigen** zeigt die Vorschau. **Änderungen vorschlagen** sendet Quelltext, Website ohne Pfad, Auslöser, Auftrag und die ausgewählten Angaben an den KI-Anbieter. Lokal gespeicherte Entwürfe und Fotos gehören nicht zu diesem Auftrag.
+4. Öffne **Änderungen prüfen und übernehmen**. Du siehst die betroffenen Stellen im Vergleich und kannst den vollständigen neuen Quelltext prüfen. Vorschläge lassen sich auch später über den KI-Verlauf öffnen. Bis du bestätigst, bleibt der bisherige Stand bestehen.
+5. Nach der Übernahme bleiben Skript-ID, Website, Pfad, Auslöser und Aktivstatus erhalten. Lade die Zielseite neu und gib die neue Fassung im Popup frei. Falls du das Skript zwischenzeitlich geändert hast, erstelle einen neuen Vorschlag auf Basis der aktuellen Version.
+
 ## KI im Userscript
 
 Die eigene Kommentarzeile `// @grant MatMonkey.ai` fordert Zugriff auf das aktive [KI-Profil](ai.md) an. Die Freigabe umfasst Aufrufe des gesamten Skripts und kann Kosten verursachen. Die Erweiterung prüft die aktive Seite, das Dokument, den Pfad und die aktuelle Skriptfassung bei jeder Anfrage. Der Server prüft zusätzlich Konto, Gerätezugang, Website und Version. Der Zugangsschlüssel bleibt beim Server.
@@ -78,13 +86,30 @@ const result = await MatMonkey.ai({
 
 Wähle bis zu drei JPEG-, PNG- oder WebP-Dateien mit höchstens 16 MiB je Bild. Die Erweiterung erzeugt verkleinerte JPEGs ohne Originaldateinamen und Metadaten. Sichtbare Bildinhalte bleiben erhalten. Für die Analyse braucht das KI-Profil ein bildfähiges Modell. Fehler können im Skript über `try/catch` angezeigt werden.
 
+## Lokaler Skriptspeicher
+
+Mit der Kommentarzeile `// @grant MatMonkey.storage` forderst du lokalen Speicher für ein Skript an. Nach der Freigabe kannst du bis zu 8 MiB JSON pro Skript speichern. Lies den aktuellen Stand vor der ersten Änderung. Wenn ein zweiter Tab inzwischen gespeichert hat, schlägt das Schreiben fehl. Sichere in diesem Fall die eigenen Änderungen, bevor du den neuen Stand lädst.
+
+```js
+// @grant MatMonkey.storage
+(async () => {
+    const data = await MatMonkey.storage.get() ?? { aufrufe: 0 };
+    data.aufrufe++;
+    await MatMonkey.storage.set(data);
+})();
+```
+
+Die Erweiterung speichert die Daten getrennt nach Kopplung, Website und Skript-ID. Spätere freigegebene Versionen desselben Skripts können sie wieder öffnen. Mit `await MatMonkey.storage.set(null)` leerst du den Speicher des Skripts. Das Beenden der Automatik erhält die Daten. Beim Trennen, Widerruf oder Ablauf der Kopplung löscht die Erweiterung den lokalen Speicher, sobald sie die Trennung erkennt.
+
 ## Template Manager für Kleinanzeigen
 
 1. Wähle im Store **Kleinanzeigen · Template Manager**, prüfe das [JavaScript](../scripts/kleinanzeigen-template-manager.user.js), aktiviere und speichere es. Bei einem bereits aktivierten Skript entfällt dieser Schritt.
-2. Öffne [Kleinanzeigen](https://www.kleinanzeigen.de/), wähle im MatMonkey-Popup dein Skript, aktiviere **KI-Zugriff für diese Skriptversion erlauben** und bestätige **Jetzt und beim Laden starten**. Der Button **Template Manager** erscheint neben **Anzeige aufgeben** oder bei wenig Platz am Bildschirmrand.
-3. Öffne das Anzeigenformular und klicke auf **Template Manager**. Ergänze Fotos oder Stichpunkte. **Mit KI ausfüllen** sendet diese Angaben zur Analyse. Prüfe den vorgeschlagenen Titel, den geschätzten Preis und die Beschreibung. Der Preis beruht auf einer Schätzung ohne Live-Suche.
-4. Ergänze einen Zusatztext oder den optionalen Schlusstext. Mit **Vorlage speichern** und **Vorlage laden** verwendest du Texte und Preis als lokale JSON-Datei erneut. Fotos bleiben außerhalb der Datei.
-5. **Übernehmen** trägt die geprüften Angaben in die erkannten Felder ein. Zum Ersetzen vorhandener Angaben ist eine Bestätigung nötig. **Rückgängig** setzt unverändert gebliebene Felder zurück. Lade Inseratfotos auf Kleinanzeigen selbst hoch und veröffentliche das Inserat nach deiner Prüfung.
+2. Öffne [Kleinanzeigen](https://www.kleinanzeigen.de/), wähle im MatMonkey-Popup dein Skript, aktiviere **KI-Zugriff und lokalen Speicher für diese Skriptversion erlauben** und bestätige **Jetzt und beim Laden starten**. Der Button **Template Manager** erscheint neben **Inserieren** bzw. **Anzeige aufgeben** oder bei wenig Platz am Bildschirmrand.
+3. Klicke auf **Template Manager**. Ziehe Fotos in die Arbeitsfläche, füge sie aus der Zwischenablage ein oder wähle Dateien aus. Insgesamt ist Platz für zwölf Fotos. Ergänze bei Bedarf Stichpunkte zum Zustand oder Zubehör.
+4. **Entwürfe erstellen** sendet die Fotos des ausgewählten Entwurfs und deine Stichpunkte an die KI. Sie bearbeitet jeweils bis zu drei Fotos zusammen. Platziere verschiedene Ansichten eines Artikels möglichst in derselben Dreiergruppe. Die KI gruppiert die Fotos je Anfrage. Ordne einzelne Fotos über **Verschieben** bei Bedarf einem anderen oder neuen Entwurf zu.
+5. Prüfe die offenen Fragen und passe Titel, Beschreibung und Preis an. Preisvorschläge sind Schätzungen ohne Live-Suche. Ergänze bei Bedarf Zusatz- und Schlusstext. Die Entwurfsliste einschließlich der verkleinerten Fotos wird im gekoppelten Browser gespeichert. Warte vor dem Verlassen der Seite auf **Lokal gespeichert**. Eine exportierte JSON-Vorlage enthält Texte und Preis, keine Bilder.
+6. Im Anzeigenformular überträgt **Übernehmen** nur die geprüften Felder des gewählten Entwurfs. Zum Ersetzen vorhandener Angaben ist eine Bestätigung nötig. **Rückgängig** setzt unverändert gebliebene Felder zurück. Lade die Inseratfotos auf Kleinanzeigen selbst hoch und veröffentliche die Anzeige nach deiner Prüfung.
+7. Öffne ein neues Anzeigenformular und wähle im Manager **Nächster Entwurf**. Der Status **Übertragen** bezeichnet ein ausgefülltes Formular. Die Entwürfe entstehen im Manager, auf Kleinanzeigen werden sie erst durch deine eigenen Schritte gespeichert oder veröffentlicht.
 
 ## Einmalige Aktionen und eigene Erweiterungen
 

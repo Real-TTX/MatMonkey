@@ -9,7 +9,7 @@ const origin = 'https://www.kleinanzeigen.de';
 
 // Exercise the exact Store script in a fresh userscript world. Only the
 // site's form fields are reachable through document.querySelectorAll.
-function fixture() {
+function fixture(storage) {
     const controls = [], calls = [], events = [];
     class Element {
         constructor(tag) { this.tag = tag; }
@@ -25,8 +25,10 @@ function fixture() {
         close() { this.open = false; }
         focus() {}
         scrollIntoView() {}
+        querySelector() { return this.children.find(node => node.attrs['aria-current'] === 'true').children[1].children[0]; }
         querySelectorAll(tag) { return this.children.filter(node => node.tag === tag); }
-        getContext() { return { drawImage() {} }; }
+        getContext() { return { fillRect() {}, drawImage: image => { this.image = image; } }; }
+        toDataURL() { return 'data:image/jpeg;base64,/9j/' + btoa(this.image.file.name); }
     }
     const field = () => class {
         constructor(id, type = 'text') { Object.assign(this, { id, type, isConnected: true }); }
@@ -46,6 +48,7 @@ function fixture() {
     window.top = window;
     const world = createContext({
         window, location: { origin }, HTMLInputElement: Input, HTMLTextAreaElement: Textarea, Event,
+        atob, File, structuredClone, setTimeout, clearTimeout,
         document: {
             documentElement: new Element(), getElementById: () => null,
             querySelectorAll: selector => selector === 'input' ? site.filter(node => node instanceof Input) : site,
@@ -54,11 +57,14 @@ function fixture() {
         },
         CSSStyleSheet: class { replaceSync() {} }, MutationObserver: class { observe() {} },
         requestAnimationFrame(fn) { fn(); },
-        async createImageBitmap() { return { width: 10, height: 10, close() {} }; },
-        MatMonkey: { async ai(input) { calls.push(input); return { titel: 'Lampe', beschreibung: 'Mit Kabel', preis: 25 }; } }
+        async createImageBitmap(file) { return { file, width: 10, height: 10, close() {} }; },
+        MatMonkey: { storage, async ai(input) {
+            calls.push(input);
+            return { entwuerfe: [{ fotos: input.images.map((_, i) => i + 1), titel: 'Lampe', beschreibung: 'Mit Kabel', preis: 25 }] };
+        } }
     });
     const mount = () => runInContext(code, world);
-    const click = (name, isTrusted = true) => controls.find(node => node.attrs['aria-label'] === name)
+    const click = (name, isTrusted = true) => controls.findLast(node => node.attrs['aria-label'] === name)
         .onclick({ isTrusted, stopPropagation() {} });
     const input = caption => controls.find(node => node.tag === 'label' && node.children[0].textContent === caption).children[1];
     return { world, mount, controls, calls, click, input, site, title, description, price, events, Input };
@@ -84,33 +90,39 @@ test('photo analysis is explicit and excludes private edits, suffix and site dat
     mount();
     click('Template Manager');
     input('Titel').value = 'PRIVATE';
+    input('Titel').oninput();
     input('Zusatztext (optional)').value = 'PRIVATE';
+    input('Zusatztext (optional)').oninput();
     const files = controls.find(node => node.multiple);
     const image = { name: 'photo.jpg', size: 1024, type: 'image/jpeg' };
     files.files = [image, image, { ...image, type: 'image/svg+xml' }, { ...image, size: 17 * 1024 * 1024 }];
     files.onchange({ isTrusted: true });
     await setImmediate();
-    click('Mit KI ausfüllen', false);
+    click('Entwürfe erstellen', false);
     assert.equal(calls.length, 0);
-    click('Mit KI ausfüllen');
+    click('Entwürfe erstellen');
     await setImmediate();
     assert.equal(calls.length, 1);
     assert.equal(calls[0].format, 'json');
-    assert.deepEqual([...calls[0].images], [image]);
+    assert.equal(calls[0].images.length, 1);
+    assert.equal(calls[0].images[0].name, 'foto-1.jpg');
+    assert.equal(calls[0].images[0].type, 'image/jpeg');
     assert.doesNotMatch(calls[0].prompt, /PRIVATE|Privatverkauf/);
     assert.equal(input('Titel').value, 'PRIVATE');
     assert.equal(input('Beschreibung').value, 'Mit Kabel');
     assert.equal(input('Preis in €').value, '25');
     click('Neuer Artikel');
-    click('Neuer Artikel');
     assert.equal(input('Beschreibung').value, '');
     assert.equal(input('Zusatztext (optional)').value, 'PRIVATE');
-    click('Mit KI ausfüllen');
+    click('Entwürfe erstellen');
     assert.equal(calls.length, 1);
 });
 
 test('transfer rejects ambiguous targets, confirms replacements and preserves later edits on undo', () => {
     const { mount, click, input, site, title, description, price, events, Input } = fixture();
+    title.id = 'ad-title';
+    description.id = 'ad-description';
+    price.id = 'ad-price-amount';
     title.value = 'Alt';
     mount();
     click('Template Manager');
@@ -136,4 +148,91 @@ test('transfer rejects ambiguous targets, confirms replacements and preserves la
     assert.equal(title.value, 'Alt');
     assert.equal(description.value, '');
     assert.equal(price.value, '30');
+});
+
+test('AI partitions each batch exactly once and grouped articles survive navigation', async () => {
+    let saved = null;
+    const storage = {
+        async get() { return structuredClone(saved); },
+        async set(data) { saved = structuredClone(data); }
+    };
+    const { mount, click, controls, world } = fixture(storage);
+    mount();
+    click('Template Manager');
+    await setImmediate();
+    const picker = controls.find(node => node.multiple);
+    picker.files = [1, 2, 3, 4].map(i => ({ name: 'private' + i + '.png', size: 15, type: 'image/png' }));
+    picker.onchange({ isTrusted: true });
+    await setImmediate();
+    assert.equal(saved.drafts[0].photos.length, 4);
+    const original = structuredClone(saved);
+    const item = (fotos, titel) => ({ fotos, titel, preis: 30, fragen: ['Wie alt?'] });
+    for (const invalid of [[[1], [1, 2, 3]], [[1, 2]], [[1, 2, 4]], [[0, 1, 2, 3]]]) {
+        world.MatMonkey.ai = async () => ({ entwuerfe: invalid.map(group => item(group, 'A')) });
+        click('Entwürfe erstellen');
+        await setImmediate();
+        assert.deepEqual(saved, original);
+    }
+    const sizes = [];
+    world.MatMonkey.ai = async ({ images }) => {
+        sizes.push(images.length);
+        return { entwuerfe: images.length === 3 ? [item([1, 3], 'A'), item([2], 'B')] : [item([1], 'C')] };
+    };
+    click('Entwürfe erstellen');
+    await setImmediate();
+    assert.deepEqual(sizes, [3, 1]);
+    assert.deepEqual(saved.drafts.map(draft => draft.photos.length), [2, 1, 1]);
+    assert.equal(saved.drafts[0].hint, 'Wie alt?');
+    assert.equal(saved.drafts[0].photos[1], original.drafts[0].photos[2]);
+    assert.doesNotMatch(JSON.stringify(saved), /private/);
+    const move = controls.findLast(node => node.attrs['aria-label'] === 'Foto 2 verschieben');
+    move.value = '1';
+    move.onchange({ isTrusted: true });
+    await setImmediate();
+    assert.deepEqual(saved.drafts.map(draft => draft.photos.length), [1, 2, 1]);
+    click('Übernehmen');
+    await setImmediate();
+    assert.equal(saved.drafts[0].done, true);
+    click('Template Manager');
+    await setImmediate();
+    click('Nächster Entwurf');
+    await setImmediate();
+    assert.equal(saved.current, 1);
+    const second = fixture(storage);
+    second.mount();
+    second.click('Template Manager');
+    await setImmediate();
+    assert.equal(second.input('Titel').value, 'B');
+    for (let i = 0; i < 3; i++) {
+        second.click('Entwurf löschen');
+        second.click('Entwurf löschen');
+        await setImmediate();
+    }
+    assert.equal(saved, null);
+});
+
+test('a stale storage revision pauses writes until explicit reload', async () => {
+    let attempts = 0;
+    const { mount, click, controls, input } = fixture({
+        async get() { return null; },
+        async set() { attempts++; throw new Error('Andere Version im zweiten Tab'); }
+    });
+    mount();
+    click('Template Manager');
+    await setImmediate();
+    const status = controls.find(node => node.className === 'storage');
+    input('Stichpunkte (optional)').value = 'Lampe';
+    input('Stichpunkte (optional)').oninput();
+    click('Entwürfe erstellen');
+    await setImmediate();
+    assert.equal(status.attrs['data-state'], 'error');
+    click('Neuer Artikel');
+    await setImmediate();
+    assert.equal(attempts, 1);
+    click('Speicher neu laden');
+    assert.equal(status.attrs['data-state'], 'error');
+    click('Speicher neu laden');
+    await setImmediate();
+    assert.equal(status.attrs['data-state'], 'saved');
+    assert.equal(input('Titel').value, '');
 });

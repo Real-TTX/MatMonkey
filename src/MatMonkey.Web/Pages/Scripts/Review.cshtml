@@ -1,0 +1,62 @@
+@page
+@model MatMonkey.Web.Pages.Scripts.ReviewModel
+@{
+    ViewData["Title"] = "Änderungen prüfen";
+    ViewData["Icon"] = "code";
+    ViewData["PageSub"] = $"{Model.Original.Name} · Version {Model.Original.Revision} · {Model.Original.Origin}{Model.Original.Path}";
+}
+<div class="mat-stack">
+    @if (Model.AddsAi || Model.AddsStorage)
+    {
+        <div class="mat-alert mat-alert--info">
+            @Ui.Icon("shield")
+            <div class="mat-alert__body">
+                <strong>Der Vorschlag enthält neue Freigaben.</strong>
+                @if (Model.AddsAi)
+                {
+                    <p>Mit KI-Zugriff kann das Skript Texte und Bilder an deinen KI-Anbieter senden. Jeder Aufruf kann Kosten verursachen.</p>
+                }
+                @if (Model.AddsStorage)
+                {
+                    <p>Das Skript erhält eigenen lokalen Speicher im Browser und kann darin bis zu 8 MiB dauerhaft speichern.</p>
+                }
+            </div>
+        </div>
+    }
+    @foreach (var change in Model.Changes)
+    {
+        <section class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">Ab Zeile @change.Line im Original</h2></div>
+            <div class="mat-card__body mat-form__grid">
+                <div class="mat-field">
+                    <span class="mat-label">Bisher</span>
+                    <textarea aria-label="Bisher ab Zeile @change.Line" class="mat-textarea mat-mono" readonly rows="@Math.Clamp(change.Old.Count(c => c == '\n') + 2, 3, 14)">@change.Old</textarea>
+                </div>
+                <div class="mat-field">
+                    <span class="mat-label">@(change.New == "" ? "Wird entfernt" : "Vorschlag")</span>
+                    <textarea aria-label="Vorschlag ab Zeile @change.Line" class="mat-textarea mat-mono" readonly rows="@Math.Clamp(change.New.Count(c => c == '\n') + 2, 3, 14)">@change.New</textarea>
+                </div>
+            </div>
+        </section>
+    }
+    <details>
+        <summary>Vollständigen neuen Quelltext prüfen</summary>
+        <textarea id="code" class="mat-textarea mat-mono script-code" aria-label="Neuer Quelltext" readonly rows="16">@Model.Code</textarea>
+    </details>
+    <form method="post" class="mat-form" novalidate>
+        <div asp-validation-summary="All" class="mat-alert mat-alert--danger" role="alert"></div>
+        <label class="mat-check">
+            <input asp-for="Confirmed" required />
+            <span class="mat-check__text">Ich habe die Änderungen geprüft und möchte sie in „@Model.Original.Name“ übernehmen.</span>
+        </label>
+        <p class="mat-hint">@(Model.Original.Enabled
+            ? "Das Skript bleibt aktiv. Die neue Version wird an deine verbundenen Browser übertragen. Prüfe dort die Freigaben erneut."
+            : "Das Skript bleibt inaktiv.") Website, Pfad, Auslöser und Skript-ID bleiben erhalten.</p>
+        <div class="mat-btn-row">
+            <button type="submit" id="apply" class="mat-btn mat-btn--primary" asp-page-handler="Apply" asp-route-id="@Model.Id">@Ui.Icon("save")<span>Änderungen übernehmen</span></button>
+            <a class="mat-btn mat-btn--secondary" asp-page="/Ai/Runs">Später prüfen</a>
+            <button type="submit" class="mat-btn mat-btn--danger" formnovalidate asp-page-handler="Discard" asp-route-id="@Model.Id"
+                    data-confirm="Diesen Vorschlag verwerfen?" data-confirm-ok="Verwerfen">@Ui.Icon("trash")<span>Vorschlag verwerfen</span></button>
+        </div>
+    </form>
+</div>

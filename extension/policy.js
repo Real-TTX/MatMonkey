@@ -38,7 +38,7 @@ export async function review(script) {
         !webPage(origin) || webPage(origin).origin !== origin ||
         typeof path !== 'string' || !path.startsWith('/') || /[?#*\\]/.test(path) || !['js', 'ai', 'tool'].includes(kind) ||
         (kind === 'tool' && (trigger !== 'manual' || code?.length > 40000)) ||
-        ((kind === 'tool' || usesScriptAi(script)) && (!Number.isSafeInteger(revision) || revision < 1)) ||
+        ((kind === 'tool' || usesScriptAi(script) || usesScriptStorage(script)) && (!Number.isSafeInteger(revision) || revision < 1)) ||
         !['manual', 'load'].includes(trigger) || typeof code !== 'string' || !code.trim() ||
         typeof allowContext !== 'boolean') throw new Error('Ungültiges Skript vom Server.');
     const data = JSON.stringify([id, revision, name, origin, path, kind, trigger, code, allowContext]);
@@ -53,12 +53,16 @@ export function usesScriptAi(script) {
     return script.kind === 'js' && /^[ \t]*\/\/[ \t]*@grant[ \t]+MatMonkey\.ai[ \t]*$/m.test(script.code);
 }
 
+export function usesScriptStorage(script) {
+    return script.kind === 'js' && /^[ \t]*\/\/[ \t]*@grant[ \t]+MatMonkey\.storage[ \t]*$/m.test(script.code);
+}
+
 export function approvalFor(script, approvals) {
     const launcher = script.kind === 'tool' && script.trigger === 'manual';
     if (!launcher && script.trigger !== 'load') return undefined;
     return approvals.find(a => a.id === script.id && a.hash === script.hash && a.origin === script.origin &&
         (a.launcher === true) === launcher && (!launcher || a.path === script.path) &&
-        (!usesScriptAi(script) || a.scriptAi === true));
+        (!usesScriptAi(script) || a.scriptAi === true) && (!usesScriptStorage(script) || a.scriptStorage === true));
 }
 
 export function aiInput(page, script, options) {
@@ -81,8 +85,9 @@ export function aiInput(page, script, options) {
     };
 }
 
-export function trustedEditUrl(link, server) {
+export function trustedEditUrl(link, server, reviewChanges = false) {
     const url = link && webPage(link);
-    if (url && url.origin === server && url.pathname.toLowerCase() === '/scripts/edit') return url.href;
+    const path = reviewChanges ? '/scripts/review' : '/scripts/edit';
+    if (url && url.origin === server && url.pathname.toLowerCase() === path) return url.href;
     return null;
 }

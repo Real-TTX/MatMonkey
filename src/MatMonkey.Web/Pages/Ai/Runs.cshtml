@@ -6,7 +6,7 @@
     ViewData["Icon"] = "activity";
     var toolbar = new Toolbar("Profil, Modell oder Status",
         new() { [""] = "Alle Aufträge", ["text"] = "Text", ["script"] = "Skript", ["create"] = "Erweiterung", ["once"] = "Seitenaktion", ["assist"] = "Formular", ["Fertig"] = "Fertig", ["Fehler"] = "Fehler",
-            ["userscript"] = "JavaScript-Entwurf", ["userscript-ai"] = "KI im Skript",
+            ["userscript"] = "JavaScript-Entwurf", ["userscript-edit"] = "Skriptänderung", ["userscript-ai"] = "KI im Skript",
             ["Läuft"] = "Läuft", ["Abgebrochen"] = "Abgebrochen", ["Hängt"] = "Hängt", ["Grenze erreicht"] = "Grenze erreicht", ["Rückgängig"] = "Rückgängig" },
         new() { ["new"] = "Neueste zuerst", ["old"] = "Älteste zuerst", ["tokens"] = "Meiste Tokens" });
 }
@@ -45,7 +45,7 @@
                     <tr>
                         <td data-label="Auftrag">
                             <details>
-                                <summary>@(entry.Action switch { "userscript" => "JavaScript-Entwurf", "userscript-ai" => "KI im Skript", "script" => "Skript", "create" => "Erweiterung", "once" => "Seitenaktion", "assist" => "Formular", _ => "Text" }) #@entry.Id</summary>
+                                <summary>@(entry.Action switch { "userscript" => "JavaScript-Entwurf", "userscript-edit" => "Skriptänderung", "userscript-ai" => "KI im Skript", "script" => "Skript", "create" => "Erweiterung", "once" => "Seitenaktion", "assist" => "Formular", _ => "Text" }) #@entry.Id</summary>
                                 <div class="mat-stack">
                                     @if (entry.Result != null)
                                     {
@@ -54,6 +54,10 @@
                                     <ol>
                                         @foreach (var step in entry.Steps) { <li>@step</li> }
                                     </ol>
+                                    @if (entry.CanReview)
+                                    {
+                                        <a class="mat-btn mat-btn--secondary" asp-page="/Scripts/Review" asp-route-id="@entry.Id">@Ui.Icon("eye")<span>Änderungen prüfen</span></a>
+                                    }
                                     @if (entry.CanUndo)
                                     {
                                         <form method="post" asp-page-handler="Undo" asp-route-id="@entry.Id">
