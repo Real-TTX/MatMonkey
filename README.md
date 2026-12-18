@@ -33,7 +33,7 @@ Im Web kannst du unter **Meine Skripte → Mit KI erstellen** die Website selbst
 
 Bestehende Skripte änderst du direkt auf der Zielseite unter **MatMonkey → Skripte → Mit KI bearbeiten**. Beschreibe den Änderungswunsch und gib den Quelltext frei. [Vergleiche den Vorschlag mit dem Original](docs/extension.md#bestehendes-skript-mit-ki-bearbeiten), bevor du ihn übernimmst.
 
-Im **Skript-Store** findest du den [Template Manager für Kleinanzeigen](docs/extension.md#template-manager-für-kleinanzeigen). Das [Userscript](scripts/kleinanzeigen-template-manager.user.js) nutzt die ganze Seite. Lade bis zu zwölf Fotos, lass die KI mehrere Entwürfe mit Titel, Beschreibung und Preis erstellen und korrigiere bei Bedarf die Fotozuordnung. Die Entwürfe bleiben im gekoppelten Browser verfügbar. Du prüfst die Angaben, überträgst sie und veröffentlichst jede Anzeige selbst.
+Im **Skript-Store** findest du den [Template Manager für Kleinanzeigen](docs/extension.md#template-manager-für-kleinanzeigen). Das [Userscript](scripts/kleinanzeigen-template-manager.user.js) nutzt die ganze Seite. Ziehe bis zu zwölf Fotos hinein, lass die KI mehrere Entwürfe mit Titel, Beschreibung und Preis erstellen und korrigiere bei Bedarf die Fotozuordnung. Unter **Vorgaben** richtest du eigene KI-Anweisungen und einen festen Textanhang wie dein Impressum ein. Der Manager ergänzt den Anhang lokal. Du prüfst die Angaben, überträgst sie und veröffentlichst jede Anzeige selbst.
 
 ## Docker-Stacks
 

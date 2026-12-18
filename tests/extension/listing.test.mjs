@@ -10,7 +10,7 @@ const origin = 'https://www.kleinanzeigen.de';
 // Exercise the exact Store script in a fresh userscript world. Only the
 // site's form fields are reachable through document.querySelectorAll.
 function fixture(storage) {
-    const controls = [], calls = [], events = [];
+    const controls = [], calls = [], events = [], downloads = [];
     class Element {
         constructor(tag) { this.tag = tag; }
         children = [];
@@ -23,6 +23,8 @@ function fixture(storage) {
         addEventListener() {}
         showModal() { this.open = true; }
         close() { this.open = false; }
+        click() {}
+        remove() {}
         focus() {}
         scrollIntoView() {}
         querySelector() { return this.children.find(node => node.attrs['aria-current'] === 'true').children[1].children[0]; }
@@ -48,7 +50,9 @@ function fixture(storage) {
     window.top = window;
     const world = createContext({
         window, location: { origin }, HTMLInputElement: Input, HTMLTextAreaElement: Textarea, Event,
-        atob, File, structuredClone, setTimeout, clearTimeout,
+        atob, File, Blob, structuredClone, clearTimeout,
+        setTimeout: (callback, ms) => setTimeout(callback, ms).unref(),
+        URL: { createObjectURL(blob) { downloads.push(blob); return 'blob:local'; }, revokeObjectURL() {} },
         document: {
             documentElement: new Element(), getElementById: () => null,
             querySelectorAll: selector => selector === 'input' ? site.filter(node => node instanceof Input) : site,
@@ -67,7 +71,8 @@ function fixture(storage) {
     const click = (name, isTrusted = true) => controls.findLast(node => node.attrs['aria-label'] === name)
         .onclick({ isTrusted, stopPropagation() {} });
     const input = caption => controls.find(node => node.tag === 'label' && node.children[0].textContent === caption).children[1];
-    return { world, mount, controls, calls, click, input, site, title, description, price, events, Input };
+    const byLabel = label => controls.find(node => node.attrs['aria-label'] === label);
+    return { world, mount, controls, calls, click, input, site, title, description, price, events, Input, downloads, byLabel };
 }
 
 test('the listing manager mounts only once on the exact origin in the top frame', () => {
@@ -81,7 +86,7 @@ test('the listing manager mounts only once on the exact origin in the top frame'
     world.window.top = world.window;
     mount();
     mount();
-    assert.equal(controls.filter(node => node.tag === 'dialog').length, 1);
+    assert.deepEqual(controls.filter(node => node.tag === 'dialog').map(node => node.className), ['', 'preferences']);
 });
 
 test('photo analysis is explicit and excludes private edits, suffix and site data', async () => {
@@ -235,4 +240,106 @@ test('a stale storage revision pauses writes until explicit reload', async () =>
     await setImmediate();
     assert.equal(status.attrs['data-state'], 'saved');
     assert.equal(input('Titel').value, '');
+});
+
+test('global instructions reach all batches, while private text stays local and survives an empty queue', async () => {
+    let saved = null;
+    const storage = {
+        async get() { return structuredClone(saved); },
+        async set(data) { saved = structuredClone(data); }
+    };
+    const { mount, click, controls, calls, byLabel, downloads, description } = fixture(storage);
+    const instruction = 'Schreibe knapp. Erwähne Abholung.';
+    const imprint = 'Impressum\nFiktive Firma\n  Nur ein Beispiel  \n';
+    mount();
+    click('Template Manager');
+    await setImmediate();
+    click('Vorgaben');
+    byLabel('KI-Anweisungen').value = instruction;
+    byLabel('Textanhang (z. B. Impressum)').value = imprint;
+    byLabel('Anhang aktivieren').checked = true;
+    click('Fertig');
+    await setImmediate();
+    assert.equal(saved.drafts.length, 0);
+    assert.equal(saved.preferences.attachment, imprint);
+    const picker = controls.find(node => node.multiple);
+    picker.files = [1, 2, 3, 4].map(i => ({ name: i + '.png', size: 15, type: 'image/png' }));
+    picker.onchange({ isTrusted: true });
+    await setImmediate();
+    click('Entwürfe erstellen');
+    await setImmediate();
+    assert.equal(calls.length, 2);
+    for (const { prompt } of calls) {
+        assert.ok(prompt.includes(instruction));
+        assert.doesNotMatch(prompt, /Impressum|Fiktive Firma/);
+    }
+    click('Vorlage speichern');
+    const exported = await downloads[0].text();
+    assert.doesNotMatch(exported, /Fiktive Firma|Erwähne Abholung|Impressum/);
+    click('Übernehmen');
+    await setImmediate();
+    const body = 'Mit Kabel\n\nPrivatverkauf, keine Garantie oder Rücknahme.';
+    assert.equal(description.value, body + '\n\n' + imprint);
+    click('Template Manager');
+    await setImmediate();
+    click('Übernehmen');
+    assert.equal(description.value, body + '\n\n' + imprint);
+    click('Nächster Entwurf');
+    const option = byLabel('Textanhang hinzufügen');
+    option.checked = false;
+    option.onchange();
+    click('Übernehmen');
+    click('Übernehmen');
+    await setImmediate();
+    assert.equal(description.value, body);
+    assert.equal(saved.drafts[1].attach, false);
+
+    const other = fixture(storage);
+    other.mount();
+    other.click('Template Manager');
+    await setImmediate();
+    assert.equal(other.byLabel('Textanhang hinzufügen').checked, false);
+    other.click('Neuer Artikel');
+    assert.equal(other.byLabel('Textanhang hinzufügen').checked, true);
+    for (let i = 0; i < 3; i++) {
+        other.click('Entwurf löschen');
+        other.click('Entwurf löschen');
+        await setImmediate();
+    }
+    assert.equal(saved.drafts.length, 0);
+    assert.equal(saved.preferences.instructions, instruction);
+    assert.equal(saved.preferences.attachment, imprint);
+    other.click('Vorgaben');
+    other.byLabel('KI-Anweisungen').value = '';
+    other.byLabel('Textanhang (z. B. Impressum)').value = '';
+    other.byLabel('Anhang aktivieren').checked = false;
+    other.click('Fertig');
+    await setImmediate();
+    assert.equal(saved, null);
+});
+
+test('legacy drafts without preferences are readable and too-long attachments block all changes', async () => {
+    const old = {
+        version: 1, current: 0, drafts: [{
+            values: { notes: '', title: 'Tisch', description: 'Holz', price: '15', extra: 'Abholung', suffix: 'Privat' },
+            include: true, done: false, photos: [], generated: [], hint: ''
+        }]
+    };
+    const { mount, click, byLabel, input, events, description } = fixture({ async get() { return old; }, async set() {} });
+    mount();
+    click('Template Manager');
+    await setImmediate();
+    assert.equal(input('Titel').value, 'Tisch');
+    click('Vorgaben');
+    assert.equal(byLabel('KI-Anweisungen').value, '');
+    assert.equal(byLabel('Anhang aktivieren').checked, false);
+    byLabel('Textanhang (z. B. Impressum)').value = 'Beispiel\nZeile zwei';
+    byLabel('Anhang aktivieren').checked = true;
+    click('Fertig');
+    description.maxLength = 30;
+    click('Übernehmen');
+    assert.deepEqual(events, []);
+    description.maxLength = 100;
+    click('Übernehmen');
+    assert.equal(description.value, 'Holz\n\nAbholung\n\nPrivat\n\nBeispiel\nZeile zwei');
 });

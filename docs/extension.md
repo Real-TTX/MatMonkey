@@ -105,11 +105,18 @@ Die Erweiterung speichert die Daten getrennt nach Kopplung, Website und Skript-I
 
 1. Wähle im Store **Kleinanzeigen · Template Manager**, prüfe das [JavaScript](../scripts/kleinanzeigen-template-manager.user.js), aktiviere und speichere es. Bei einem bereits aktivierten Skript entfällt dieser Schritt.
 2. Öffne [Kleinanzeigen](https://www.kleinanzeigen.de/), wähle im MatMonkey-Popup dein Skript, aktiviere **KI-Zugriff und lokalen Speicher für diese Skriptversion erlauben** und bestätige **Jetzt und beim Laden starten**. Der Button **Template Manager** erscheint neben **Inserieren** bzw. **Anzeige aufgeben** oder bei wenig Platz am Bildschirmrand.
-3. Klicke auf **Template Manager**. Ziehe Fotos in die Arbeitsfläche, füge sie aus der Zwischenablage ein oder wähle Dateien aus. Insgesamt ist Platz für zwölf Fotos. Ergänze bei Bedarf Stichpunkte zum Zustand oder Zubehör.
-4. **Entwürfe erstellen** sendet die Fotos des ausgewählten Entwurfs und deine Stichpunkte an die KI. Sie bearbeitet jeweils bis zu drei Fotos zusammen. Platziere verschiedene Ansichten eines Artikels möglichst in derselben Dreiergruppe. Die KI gruppiert die Fotos je Anfrage. Ordne einzelne Fotos über **Verschieben** bei Bedarf einem anderen oder neuen Entwurf zu.
+3. Öffne den **Template Manager** und wähle bei Bedarf **Neuer Artikel**. Markiere im Explorer mehrere Fotos und ziehe sie zusammen in die Arbeitsfläche. Alternativ kannst du sie aus der Zwischenablage einfügen oder über **Fotos auswählen** laden. Insgesamt ist Platz für zwölf Fotos. Ergänze bei Bedarf Stichpunkte zum Zustand oder Zubehör.
+4. **Entwürfe erstellen** sendet die Fotos des ausgewählten Entwurfs, deine Stichpunkte und deine KI-Anweisungen an die KI. Sie bearbeitet jeweils bis zu drei Fotos zusammen. Platziere verschiedene Ansichten eines Artikels möglichst in derselben Dreiergruppe. Die KI gruppiert die Fotos je Anfrage. Ordne einzelne Fotos über **Verschieben** bei Bedarf einem anderen oder neuen Entwurf zu.
 5. Prüfe die offenen Fragen und passe Titel, Beschreibung und Preis an. Preisvorschläge sind Schätzungen ohne Live-Suche. Ergänze bei Bedarf Zusatz- und Schlusstext. Die Entwurfsliste einschließlich der verkleinerten Fotos wird im gekoppelten Browser gespeichert. Warte vor dem Verlassen der Seite auf **Lokal gespeichert**. Eine exportierte JSON-Vorlage enthält Texte und Preis, keine Bilder.
 6. Im Anzeigenformular überträgt **Übernehmen** nur die geprüften Felder des gewählten Entwurfs. Zum Ersetzen vorhandener Angaben ist eine Bestätigung nötig. **Rückgängig** setzt unverändert gebliebene Felder zurück. Lade die Inseratfotos auf Kleinanzeigen selbst hoch und veröffentliche die Anzeige nach deiner Prüfung.
 7. Öffne ein neues Anzeigenformular und wähle im Manager **Nächster Entwurf**. Der Status **Übertragen** bezeichnet ein ausgefülltes Formular. Die Entwürfe entstehen im Manager, auf Kleinanzeigen werden sie erst durch deine eigenen Schritte gespeichert oder veröffentlicht.
+
+### Eigene KI-Anweisungen und Impressum
+
+Im **Template Manager** findest du unter **Vorgaben** zwei Felder, die du auch für den nächsten Artikel weiterverwenden kannst.
+
+- **KI-Anweisungen** werden bei jeder Bildgruppe mitgesendet. Beispiel für eine Vorgabe wäre „Schreibe sachlich, verwende kurze Sätze und erwähne Abholung. Wenn Zubehör unklar ist, stelle eine Rückfrage.“ Angaben zum konkreten Artikel gehören in seine Stichpunkte.
+- **Textanhang** ist für einen fest vorgegebenen Text wie dein Impressum gedacht. Füge den fertigen Text ein und wähle **Anhang aktivieren**. Der Manager hängt ihn beim Übernehmen nach dem Schlusstext an. In einzelnen Entwürfen kannst du **Textanhang hinzufügen** abwählen. Der Inhalt dieses Feldes bleibt bei der KI-Anfrage im Browser und wird erst beim Übernehmen in die Beschreibung auf Kleinanzeigen eingetragen.
 
 ## Einmalige Aktionen und eigene Erweiterungen
 

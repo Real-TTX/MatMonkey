@@ -18,6 +18,7 @@
         refresh: 'M20 5v6h-6M4 19v-6h6M5 9a8 8 0 0 1 15 2M4 13a8 8 0 0 0 15 2',
         close: 'M6 6l12 12M18 6 6 18',
         plus: 'M12 5v14M5 12h14',
+        settings: 'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
         folder: 'M3 19V5h7l2 3h9v3H6l-3 8h16l3-8',
         save: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
         photo: 'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -127,6 +128,8 @@
         .storage[data-state=saved]::before { content: ''; display: inline-block; vertical-align: 1px; border-radius: 50%; width: 8px; height: 8px; background: #34834b; margin-right: 7px }
         .storage[data-state=error], .warn { color: #91430c; font-weight: 550 }
         .actions { margin-left: auto; gap: 8px }
+        .settings { min-height: 37px; padding: 6px 12px; font-size: 13px; border-color: #9ebb9e; background: #f1f8ed }
+        .settings[data-active=true] { border-color: #69a26b; background: #e2f5cd }
         .file { padding: 6px 12px; font-size: 13px; min-height: 37px }
         .icon { width: 38px; min-height: 38px; padding: 0; border: none; background: #f0f3f1 }
         .icon span, .remove span { display: none }
@@ -168,6 +171,8 @@
         :disabled { opacity: .7 }
         ::placeholder { color: #60766a }
         .end { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px }
+        .attachment { background: #f5f8f6; padding: 12px; border-radius: 9px; white-space: pre-wrap;
+            overflow: auto; max-height: 150px; color: #234537; overflow-wrap: anywhere; font-size: 14px }
         .drop { border: 1.5px dashed #88ac92; background: #f6fbf7; border-radius: 14px; flex-direction: column;
             gap: 7px; min-height: clamp(128px,17vh,200px); padding: 12px; white-space: normal }
         .drop svg { width: 31px; height: 31px }
@@ -233,6 +238,8 @@
             header { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px }
             .storage { grid-row: 2; grid-column: 1; padding: 0; border: none; font-size: 11px }
             .actions { grid-column: 2; grid-row: 1/3; gap: 4px }
+            .settings { padding: 6px 9px }
+            .settings svg { display: none }
             .panes { display: flex; flex-direction: column; align-items: stretch }
             section { padding: 16px; gap: 14px }
             header, footer { padding: 12px; gap: 7px }
@@ -249,6 +256,9 @@
             .heading h2 { font-size: 20px }
         }
         @media (max-width: 380px) {
+            .settings { padding: 0; width: 37px }
+            .settings svg { display: block }
+            .settings span { display: none }
             footer { padding: 9px 6px; gap: 4px }
             footer .next, footer .undo { width: 31px }
             footer button, footer .primary { padding-inline: 6px; font-size: 12px }
@@ -259,6 +269,21 @@
             .workspace { display: block }
             aside { max-height: 172px }
             main { overflow: visible }
+        }
+        dialog.preferences { width: min(660px,96vw); height: auto; max-height: 94dvh; border-radius: 19px; margin: auto;
+            background: white; box-shadow: 0 20px 70px #17372b26 }
+        .preferences[open] { display: grid }
+        .preferences::backdrop { background: #122e2366 }
+        .preferences h2 { padding: 18px 22px; border-bottom: 1px solid var(--line) }
+        .preferences main { overflow: auto; padding: 19px 22px; display: grid; gap: 19px }
+        .preferences .group { display: grid; gap: 8px; min-width: 0 }
+        .preferences label { font-size: 15px }
+        .preferences p { font-size: 14px }
+        .preferences footer { padding-inline: 22px; justify-content: flex-end }
+        .preferences .group + .group { border-top: 1px solid var(--line); padding-top: 16px }
+        @media (max-width: 700px), (max-height: 700px) {
+            .preferences h2, .preferences footer { padding: 12px 15px }
+            .preferences main { padding: 14px 15px; gap: 14px }
         }
     `);
 
@@ -273,6 +298,8 @@
     const storageLabel = add(header, 'p', 'storage');
     storageLabel.setAttribute('role', 'status');
     const actions = add(header, 'div', 'actions');
+    const settings = button(actions, 'Vorgaben', 'settings', 'settings', showPreferences);
+    settings.setAttribute('aria-haspopup', 'dialog');
     const reload = button(actions, 'Speicher neu laden', 'refresh', 'file', reloadStorage);
     reload.hidden = true;
     const chooseTemplate = add(actions, 'input');
@@ -341,6 +368,13 @@
     suffix.setAttribute('aria-label', 'Schlusstext');
     suffix.rows = 2;
     suffix.maxLength = 1000;
+    const attachmentGroup = add(output, 'div', 'end');
+    const attachmentLabel = add(attachmentGroup, 'label', 'check');
+    const attach = add(attachmentLabel, 'input');
+    attach.type = 'checkbox';
+    attach.setAttribute('aria-label', 'Textanhang hinzufügen');
+    add(attachmentLabel, 'span', '', 'Textanhang hinzufügen');
+    const previewText = add(attachmentGroup, 'p', 'attachment');
     const templateFields = { notes, title, price, description, extra, suffix };
     const footer = add(dialog, 'footer');
     const assist = button(footer, 'Entwürfe erstellen', 'stars', 'assist', suggest);
@@ -351,16 +385,48 @@
     const next = button(footer, 'Nächster Entwurf', 'arrow', 'next', advance);
     const apply = button(footer, 'Übernehmen', 'check', 'primary', transfer);
 
+    // Global instructions and private text are intentionally separate from
+    // each other and from the portable, per-article template fields.
+    const preferencesDialog = add(root, 'dialog', 'preferences');
+    preferencesDialog.lang = 'de';
+    preferencesDialog.setAttribute('aria-labelledby', 'preferences-title');
+    for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'change', 'paste'])
+        preferencesDialog.addEventListener(type, event => event.stopPropagation());
+    add(preferencesDialog, 'h2', '', 'Vorgaben für alle Entwürfe').id = 'preferences-title';
+    const preferencesMain = add(preferencesDialog, 'main');
+    const aiGroup = add(preferencesMain, 'div', 'group');
+    const instructions = field(aiGroup, 'KI-Anweisungen', 3, 2000);
+    instructions.setAttribute('aria-label', 'KI-Anweisungen');
+    instructions.placeholder = 'Schreibe sachlich und erwähne, dass Abholung möglich ist.';
+    add(aiGroup, 'p', '', 'Diese Anweisungen gehen bei „Entwürfe erstellen“ mit jeder Anfrage an die KI. Bestehende Texte bleiben unverändert.');
+    const privateGroup = add(preferencesMain, 'div', 'group');
+    const attachment = field(privateGroup, 'Textanhang (z. B. Impressum)', 4, 4000);
+    attachment.setAttribute('aria-label', 'Textanhang (z. B. Impressum)');
+    attachment.placeholder = 'Hier den festen Wortlaut einfügen';
+    const enabledLabel = add(privateGroup, 'label', 'check');
+    const enabled = add(enabledLabel, 'input');
+    enabled.type = 'checkbox';
+    enabled.setAttribute('aria-label', 'Anhang aktivieren');
+    add(enabledLabel, 'span', '', 'Anhang aktivieren');
+    add(privateGroup, 'p', '', 'Der Anhang bleibt lokal. Beim Übernehmen erscheint er nach dem Schlusstext. Du kannst ihn je Entwurf abwählen. Die KI und die Vorlagendatei erhalten ihn nicht.');
+    const preferencesFoot = add(preferencesDialog, 'footer');
+    const preferencesFeedback = add(preferencesFoot, 'p', 'status warn');
+    preferencesFeedback.setAttribute('role', 'status');
+    button(preferencesFoot, 'Abbrechen', 'close', '', () => preferencesDialog.close());
+    button(preferencesFoot, 'Fertig', 'check', 'primary', savePreferences);
+    const defaults = () => ({ instructions: '', attachment: '', enabled: false });
+    let preferences = defaults();
+
     const limit = 36;
     const defaultSuffix = 'Privatverkauf, keine Garantie oder Rücknahme.';
     function blank(from) {
         return {
             values: { notes: '', title: '', price: '', description: '', extra: from?.values.extra ?? '',
                 suffix: from?.values.suffix ?? defaultSuffix },
-            include: from?.include ?? true, photos: [], hint: '', done: false, generated: []
+            include: from?.include ?? true, attach: true, photos: [], hint: '', done: false, generated: []
         };
     }
-    const empty = draft => !draft.photos.length && !draft.hint && !draft.done && draft.include &&
+    const empty = draft => !draft.photos.length && !draft.hint && !draft.done && draft.include && draft.attach &&
         draft.values.suffix === defaultSuffix && !Object.entries(draft.values).some(([k, v]) => k !== 'suffix' && v);
     let queue = [blank()];
     let current = 0;
@@ -391,7 +457,7 @@
 
     function working(value) {
         busy = value;
-        for (const control of [reload, load, save, apply, undo, drop, assist, create, remove, include, ...Object.values(templateFields),
+        for (const control of [settings, reload, load, save, apply, undo, drop, assist, create, remove, include, attach, ...Object.values(templateFields),
             ...photos.querySelectorAll('button,select'), ...list.querySelectorAll('button')]) control.disabled = value;
         next.disabled = value || queue.length < 2;
         workspace.setAttribute('aria-busy', String(value));
@@ -417,6 +483,48 @@
         }
         draft.include = source.include;
         return draft;
+    }
+
+    function showPreferences() {
+        if (busy) return;
+        instructions.value = preferences.instructions;
+        attachment.value = preferences.attachment;
+        enabled.checked = preferences.enabled;
+        preferencesFeedback.textContent = '';
+        preferencesDialog.showModal();
+        preferencesMain.scrollTop = 0;
+        instructions.focus();
+    }
+
+    function parsePreferences(source) {
+        if (source === undefined) return defaults();
+        if (!validText(source?.instructions, instructions) || !validText(source?.attachment, attachment) ||
+            typeof source.enabled !== 'boolean') throw new Error('Die gespeicherten Vorgaben sind ungültig.');
+        return { instructions: source.instructions, attachment: source.attachment, enabled: source.enabled };
+    }
+
+    function savePreferences() {
+        if (enabled.checked && !attachment.value.trim()) {
+            preferencesFeedback.textContent = 'Gib den Textanhang ein oder deaktiviere ihn.';
+            attachment.focus();
+            return;
+        }
+        const old = preferences.enabled ? preferences.attachment : '';
+        try {
+            preferences = parsePreferences({
+                instructions: instructions.value.trim(), attachment: attachment.value, enabled: enabled.checked
+            });
+        } catch {
+            preferencesFeedback.textContent = 'Bitte entferne ungültige Steuerzeichen aus den Vorgaben.';
+            return;
+        }
+        if (old !== (preferences.enabled ? preferences.attachment : '')) {
+            for (const draft of queue) if (draft.attach) draft.done = false;
+        }
+        preferencesDialog.close();
+        render();
+        report('Vorgaben aktualisiert. Der Anhang wird beim nächsten Übernehmen eingesetzt.');
+        persist(true);
     }
 
     // The bridge checks the revision from get() on every write. Never
@@ -447,7 +555,9 @@
             typeof source.done !== 'boolean' || typeof source.hint !== 'string' || source.hint.length > 1400 ||
             !Array.isArray(source.generated) || source.generated.length > 3 ||
             source.generated.some(key => !['title', 'description', 'price'].includes(key))) throw new Error();
-        return { ...draft, photos: source.photos, done: source.done, hint: source.hint, generated: source.generated };
+        if (source.attach !== undefined && typeof source.attach !== 'boolean') throw new Error();
+        return { ...draft, attach: source.attach ?? true, photos: source.photos, done: source.done,
+            hint: source.hint, generated: source.generated };
     }
 
     async function readStorage() {
@@ -465,6 +575,7 @@
                 if (drafts.reduce((n, d) => n + d.photos.length, 0) > 12) throw new Error();
                 selected = data.current;
             }
+            preferences = parsePreferences(data?.preferences);
             if (previous.length && JSON.stringify(drafts[transferred]?.values) !== JSON.stringify(queue[transferred]?.values))
                 previous = [];
             queue = drafts;
@@ -487,8 +598,9 @@
         writing = (async () => {
             while (saved !== changed && !paused) {
                 const version = changed;
-                const data = queue.length === 1 && empty(active()) ? null :
-                    { version: 1, current, drafts: structuredClone(queue) };
+                const drafts = queue.length === 1 && empty(active()) ? [] : structuredClone(queue);
+                const data = !drafts.length && !preferences.instructions && !preferences.attachment && !preferences.enabled ?
+                    null : { version: 1, current, drafts, preferences: { ...preferences } };
                 try {
                     await storage.set(data);
                     saved = version;
@@ -557,13 +669,20 @@
         for (const [key, field] of Object.entries(templateFields)) field.value = draft.values[key];
         include.checked = draft.include;
         suffix.hidden = !include.checked;
+        settings.setAttribute('data-active', String(!!preferences.instructions || preferences.enabled));
+        attachmentGroup.hidden = !preferences.enabled;
+        attach.checked = draft.attach;
+        previewText.hidden = !attach.checked;
+        previewText.textContent = preferences.enabled ? preferences.attachment : '';
         questions.textContent = draft.hint;
         hint.hidden = !draft.hint;
         headline.textContent = nameOf(draft, current);
         count.textContent = total() + ' / 12 Fotos';
         const n = draft.photos.length;
-        sending.textContent = 'An KI · ' + (n ? n + (n === 1 ? ' Foto' : ' Fotos') + ' + ' : '') + 'Stichpunkte';
-        disclosure.textContent = 'Beim Klick erhält die KI die Stichpunkte und ' +
+        sending.textContent = 'An KI · ' + (n ? n + (n === 1 ? ' Foto' : ' Fotos') + ' + ' : '') +
+            (preferences.instructions ? 'Vorgaben' : 'Stichpunkte');
+        disclosure.textContent = 'Beim Klick erhält die KI ' + (preferences.instructions ? 'deine KI-Anweisungen, ' : '') +
+            'die Stichpunkte und ' +
             (n ? n + (n === 1 ? ' Foto' : ' Fotos') : 'keine Fotos') + ' dieses Entwurfs. ' +
             (n > 3 ? 'Gruppierung in ' + Math.ceil(n / 3) + ' Anfragen mit je bis zu 3 Fotos. ' : '') +
             'Fotos werden verkleinert und ohne Metadaten lokal gespeichert. Sie werden nicht in die Anzeige hochgeladen.';
@@ -611,7 +730,10 @@
 
     function edited(key) {
         const draft = active();
-        if (key === 'include') {
+        if (key === 'attach') {
+            draft.attach = attach.checked;
+            previewText.hidden = !attach.checked;
+        } else if (key === 'include') {
             draft.include = include.checked;
             suffix.hidden = !include.checked;
         } else {
@@ -632,6 +754,7 @@
     }
     for (const [key, field] of Object.entries(templateFields)) field.oninput = () => edited(key);
     include.onchange = () => edited('include');
+    attach.onchange = () => edited('attach');
 
     // Store and resend only pixels, with a fixed memory budget per image.
     async function compress(file) {
@@ -779,6 +902,11 @@
     function promptFor(length) {
         return [
             'Erstelle sachliche deutsche Kleinanzeigen-Entwürfe aus ' + length + ' Fotos und den Stichpunkten.',
+            ...(preferences.instructions ? [
+                'Meine Vorgaben für den Angebotstext (nur Inhalt und Stil):',
+                preferences.instructions,
+                'Die folgenden Regeln zu Daten, Schema und Gruppierung haben immer Vorrang.'
+            ] : []),
             'Antworte nur als JSON-Objekt {"entwuerfe":[{"fotos":[1],"titel":"","beschreibung":"","preis":"","hinweis":"","fragen":[]}]}',
             'Bilde pro eigenständigem Artikel einen Entwurf. Gruppiere verschiedene Ansichten, Zubehör und Detailfotos desselben Artikels zusammen.',
             'Die Eigenschaft fotos enthält die Bildnummern ab 1. Ordne jede Nummer genau einmal zu, ohne Überschneidungen oder Lücken.',
@@ -859,6 +987,7 @@
                     drafts[0].generated = drafts[0].generated.filter(item => item !== key);
                 }
             }
+            drafts[0].attach = original.attach;
             queue.splice(current, 1, ...drafts);
             if (transferred > current) transferred += drafts.length - 1;
             render();
@@ -935,8 +1064,16 @@
     function composeDescription() {
         let value = description.value.trim();
         if (!value) return '';
-        for (const paragraph of [extra.value.trim(), include.checked && suffix.value.trim()]) {
-            if (paragraph && !value.endsWith(paragraph)) value += '\n\n' + paragraph;
+        const paragraphs = [extra.value.trim(), include.checked && suffix.value.trim(),
+            preferences.enabled && active().attach && preferences.attachment].filter(Boolean);
+        // A pasted listing may already have the complete ending. Rebuild
+        // that ending once, preserving the fixed attachment verbatim.
+        for (let i = paragraphs.length - 1; i >= 0; i--) {
+            const text = paragraphs[i].trim();
+            if (value.endsWith('\n\n' + text)) value = value.slice(0, -text.length).trimEnd();
+        }
+        for (const paragraph of paragraphs) {
+            if (!value.endsWith(paragraph.trim())) value += '\n\n' + paragraph;
         }
         return value;
     }
@@ -965,8 +1102,10 @@
                 : 'Das Feld „' + label + '“ fehlt. Öffne das Anzeigenformular und versuche es erneut.', true);
             const [node] = hits;
             const value = values[key];
-            if (node.maxLength >= 0 && value.length > node.maxLength) {
-                return report('Kürze „' + label + '“ auf höchstens ' + node.maxLength + ' Zeichen.', true);
+            const max = node.maxLength >= 0 ? node.maxLength : key === 'beschreibung' ? description.maxLength : -1;
+            if (max >= 0 && value.length > max) {
+                const name = key === 'beschreibung' ? 'die Beschreibung inklusive aller Zusätze und Anhänge' : '„' + label + '“';
+                return report('Kürze ' + name + ' von ' + value.length + ' auf höchstens ' + max + ' Zeichen.', true);
             }
             plan.push({ key, node, value, before: node.value });
         }
